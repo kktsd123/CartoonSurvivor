@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:yousandi.cn,2023:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2f0782b33ce8b6c42ace656e17a18476, type: 3}
+  m_Name: Enemy_boss_sightseeing_bus
+  m_EditorClassIdentifier: 
+  id: boss_sightseeing_bus
+  displayName: "\u66B4\u8D70\u53CC\u5C42\u89C2\u5149\u5DF4\u58EB"
+  archetype: 2
+  bossPattern: 2
+  isFlying: 0
+  hoverHeight: 0
+  maxHp: 1450
+  moveSpeed: 2
+  contactDamage: 26
+  hitRadius: 1.4
+  knockbackResistance: 0.95
+  expValue: 160
+  goldValue: 70
+  attackRange: 10
+  attackCooldown: 2.6
+  projectileSpeed: 7.2
+  chargeTelegraphSeconds: 1
+  chargeSpeedMultiplier: 3.6
+  customSprite: {fileID: 21300000, guid: 2a59ff36121511f44bc3c98c71502e97, type: 3}
+  shape: 6
+  bodyColor: {r: 0.96, g: 0.22, b: 0.24, a: 1}
+  accentColor: {r: 1, g: 0.84, b: 0.2, a: 1}
+  visualScale: {x: 2.7, y: 2.2}

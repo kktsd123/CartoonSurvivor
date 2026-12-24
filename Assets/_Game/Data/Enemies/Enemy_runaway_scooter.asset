@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:yousandi.cn,2023:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2f0782b33ce8b6c42ace656e17a18476, type: 3}
+  m_Name: Enemy_runaway_scooter
+  m_EditorClassIdentifier: 
+  id: runaway_scooter
+  displayName: "\u5931\u63A7\u5E73\u8861\u8F66"
+  archetype: 1
+  bossPattern: 0
+  isFlying: 0
+  hoverHeight: 0
+  maxHp: 22
+  moveSpeed: 4
+  contactDamage: 10
+  hitRadius: 0.48
+  knockbackResistance: 0
+  expValue: 12
+  goldValue: 2
+  attackRange: 5
+  attackCooldown: 2.2
+  projectileSpeed: 6
+  chargeTelegraphSeconds: 0.6
+  chargeSpeedMultiplier: 2.8
+  customSprite: {fileID: 21300000, guid: 6d0387b47b151e3429a04647f1acc6ba, type: 3}
+  shape: 2
+  bodyColor: {r: 0.2, g: 0.84, b: 1, a: 1}
+  accentColor: {r: 1, g: 0.88, b: 0.2, a: 1}
+  visualScale: {x: 0.9, y: 0.9}

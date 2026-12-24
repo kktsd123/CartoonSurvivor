@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:yousandi.cn,2023:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9c31bdafaeae98841975cc2adbaab4b0, type: 3}
+  m_Name: Weapon_neon_skateboard
+  m_EditorClassIdentifier: 
+  id: neon_skateboard
+  displayName: "\u66B4\u8D70\u9713\u8679\u6ED1\u677F"
+  description: "\u5411\u5468\u56F4\u53D1\u5C04\u65CB\u8F6C\u9713\u8679\u6ED1\u677F\u8D2F\u7A7F\u602A\u7FA4\u5E76\u56DE\u65CB\u8FD4\u7A0B"
+  weaponType: 2
+  isMainWeapon: 0
+  maxLevel: 5
+  baseCooldown: 2.15
+  baseDamage: 28
+  damagePerLevel: 9
+  cooldownReductionPerLevel: 0.06
+  projectileSpeed: 12
+  baseProjectileCount: 1
+  basePierce: 8
+  splashRadius: 0.7
+  knockback: 2.8
+  range: 11.5
+  evolvedName: "\u70C8\u7130\u56DE\u65CB\u6ED1\u677F"
+  evolvedDescription: "\u8D85\u9AD8\u901F360\u5EA6\u53CC\u7A0B\u8D2F\u7A7F\u5E76\u5728\u6CBF\u9014\u7559\u4E0B\u9713\u8679\u70C8\u7130\u73AF"
+  requiredPassive: 2
+  projectileSprite: {fileID: 21300000, guid: b414f775a5efe3b4e9f299802f382c52, type: 3}
+  projectileColor: {r: 1, g: 0.28, b: 0.74, a: 1}
+  evolvedColor: {r: 1, g: 0.48, b: 0.14, a: 1}
+  projectileScale: 0.66

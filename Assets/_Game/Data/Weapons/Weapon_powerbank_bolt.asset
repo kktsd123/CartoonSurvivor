@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:yousandi.cn,2023:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9c31bdafaeae98841975cc2adbaab4b0, type: 3}
+  m_Name: Weapon_powerbank_bolt
+  m_EditorClassIdentifier: 
+  id: powerbank_bolt
+  displayName: "\u5171\u4EAB\u5145\u7535\u5B9D\u843D\u96F7"
+  description: "\u4ECE\u5929\u5288\u4E0B\u9AD8\u538B\u9713\u8679\u95EA\u7535\u94FE\uFF0C\u81EA\u52A8\u8DF3\u8DC3\u9644\u8FD1\u76EE\u6807\u5E76\u77ED\u6682\u7729\u6655"
+  weaponType: 3
+  isMainWeapon: 0
+  maxLevel: 5
+  baseCooldown: 1.75
+  baseDamage: 36
+  damagePerLevel: 12
+  cooldownReductionPerLevel: 0.06
+  projectileSpeed: 22
+  baseProjectileCount: 1
+  basePierce: 3
+  splashRadius: 1.6
+  knockback: 1.2
+  range: 13
+  evolvedName: "\u8D85\u7EA7\u5FEB\u5145\u5929\u96F7"
+  evolvedDescription: "\u591A\u9053\u9AD8\u538B\u96F7\u7535\u8FDE\u9501\u8F70\u51FB\uFF0C\u9AD8\u989D\u9EBB\u75F9\u4E0E\u7206\u53D1\u4F24\u5BB3"
+  requiredPassive: 3
+  projectileSprite: {fileID: 0}
+  projectileColor: {r: 0.28, g: 1, b: 0.76, a: 1}
+  evolvedColor: {r: 0.96, g: 1, b: 0.24, a: 1}
+  projectileScale: 0.54

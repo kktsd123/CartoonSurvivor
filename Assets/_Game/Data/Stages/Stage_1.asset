@@ -1,0 +1,308 @@
+%YAML 1.1
+%TAG !u! tag:yousandi.cn,2023:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0c736081b1261ff41bb8b8f2012119b3, type: 3}
+  m_Name: Stage_1
+  m_EditorClassIdentifier: 
+  stageIndex: 1
+  stageName: "\u6DF1\u591C\u4FBF\u5229\u5E97\u591C\u5E02\u8857"
+  subtitle: "\u6696\u9EC4\u8DEF\u706F\u4E0E15\u6CE2\u9012\u8FDB\u5931\u63A7\u602A\u6F6E"
+  durationSeconds: 150
+  eliteSpawnTime: 70
+  supplyDropInterval: 30
+  clearGoldReward: 110
+  skyTopColor: {r: 0.08, g: 0.11, b: 0.22, a: 1}
+  skylineColor: {r: 0.18, g: 0.22, b: 0.38, a: 1}
+  shopAccentColor: {r: 1, g: 0.72, b: 0.2, a: 1}
+  roadColor: {r: 0.17, g: 0.19, b: 0.26, a: 1}
+  waves:
+  - waveName: "\u8857\u5934\u5148\u9063"
+    startTime: 0
+    endTime: 12
+    spawnInterval: 0.68
+    spawnCountPerTick: 2
+    totalEnemyCount: 8
+    leftAmbushChance: 0.2
+    hpMultiplier: 1
+    entries:
+    - enemy: {fileID: 11400000, guid: 54b2cf616744736478e110ba048cc0a6, type: 2}
+      weight: 2.4
+    - enemy: {fileID: 11400000, guid: c427fb2babf88824db7fafef2743c38b, type: 2}
+      weight: 1.5
+    - enemy: {fileID: 11400000, guid: 7de6b072d9bcbce48a917bb4202b787d, type: 2}
+      weight: 1.4
+  - waveName: "\u8DEF\u53E3\u9A9A\u52A8"
+    startTime: 12
+    endTime: 24
+    spawnInterval: 0.6514286
+    spawnCountPerTick: 2
+    totalEnemyCount: 10
+    leftAmbushChance: 0.22142857
+    hpMultiplier: 1.12
+    entries:
+    - enemy: {fileID: 11400000, guid: 54b2cf616744736478e110ba048cc0a6, type: 2}
+      weight: 2.4
+    - enemy: {fileID: 11400000, guid: c427fb2babf88824db7fafef2743c38b, type: 2}
+      weight: 1.5
+    - enemy: {fileID: 11400000, guid: 7de6b072d9bcbce48a917bb4202b787d, type: 2}
+      weight: 1.4
+  - waveName: "\u6ED1\u677F\u7A81\u88AD"
+    startTime: 24
+    endTime: 36
+    spawnInterval: 0.62285715
+    spawnCountPerTick: 2
+    totalEnemyCount: 11
+    leftAmbushChance: 0.24285714
+    hpMultiplier: 1.26
+    entries:
+    - enemy: {fileID: 11400000, guid: 54b2cf616744736478e110ba048cc0a6, type: 2}
+      weight: 2.4
+    - enemy: {fileID: 11400000, guid: c427fb2babf88824db7fafef2743c38b, type: 2}
+      weight: 1.5
+    - enemy: {fileID: 11400000, guid: 7de6b072d9bcbce48a917bb4202b787d, type: 2}
+      weight: 1.4
+    - enemy: {fileID: 11400000, guid: 572d62e44363f4648ab117b14055c43b, type: 2}
+      weight: 1.2
+  - waveName: "\u5F39\u5E55\u521D\u73B0"
+    startTime: 36
+    endTime: 48
+    spawnInterval: 0.5942857
+    spawnCountPerTick: 2
+    totalEnemyCount: 13
+    leftAmbushChance: 0.2642857
+    hpMultiplier: 1.42
+    entries:
+    - enemy: {fileID: 11400000, guid: 54b2cf616744736478e110ba048cc0a6, type: 2}
+      weight: 1.5
+    - enemy: {fileID: 11400000, guid: c427fb2babf88824db7fafef2743c38b, type: 2}
+      weight: 1.7
+    - enemy: {fileID: 11400000, guid: 7de6b072d9bcbce48a917bb4202b787d, type: 2}
+      weight: 2
+    - enemy: {fileID: 11400000, guid: 572d62e44363f4648ab117b14055c43b, type: 2}
+      weight: 1.8
+    - enemy: {fileID: 11400000, guid: 4d7241376c99f48429e2bd6937bf4a53, type: 2}
+      weight: 1.3
+  - waveName: "\u7CBE\u82F1\u538B\u5883"
+    startTime: 48
+    endTime: 60
+    spawnInterval: 0.5657143
+    spawnCountPerTick: 2
+    totalEnemyCount: 14
+    leftAmbushChance: 0.2857143
+    hpMultiplier: 1.6
+    entries:
+    - enemy: {fileID: 11400000, guid: 54b2cf616744736478e110ba048cc0a6, type: 2}
+      weight: 1.5
+    - enemy: {fileID: 11400000, guid: c427fb2babf88824db7fafef2743c38b, type: 2}
+      weight: 1.7
+    - enemy: {fileID: 11400000, guid: 7de6b072d9bcbce48a917bb4202b787d, type: 2}
+      weight: 2
+    - enemy: {fileID: 11400000, guid: 572d62e44363f4648ab117b14055c43b, type: 2}
+      weight: 1.8
+    - enemy: {fileID: 11400000, guid: 4d7241376c99f48429e2bd6937bf4a53, type: 2}
+      weight: 1.3
+  - waveName: "\u8F66\u6D41\u5931\u63A7"
+    startTime: 60
+    endTime: 72
+    spawnInterval: 0.5371429
+    spawnCountPerTick: 3
+    totalEnemyCount: 16
+    leftAmbushChance: 0.30714285
+    hpMultiplier: 1.8
+    entries:
+    - enemy: {fileID: 11400000, guid: 54b2cf616744736478e110ba048cc0a6, type: 2}
+      weight: 1.5
+    - enemy: {fileID: 11400000, guid: c427fb2babf88824db7fafef2743c38b, type: 2}
+      weight: 1.7
+    - enemy: {fileID: 11400000, guid: 7de6b072d9bcbce48a917bb4202b787d, type: 2}
+      weight: 2
+    - enemy: {fileID: 11400000, guid: 572d62e44363f4648ab117b14055c43b, type: 2}
+      weight: 1.8
+    - enemy: {fileID: 11400000, guid: 4d7241376c99f48429e2bd6937bf4a53, type: 2}
+      weight: 1.3
+    - enemy: {fileID: 11400000, guid: 4f0b16b6a1c07fe49946e141dfc248fa, type: 2}
+      weight: 0.7
+  - waveName: "\u7A7A\u4E2D\u8B66\u6212"
+    startTime: 72
+    endTime: 84
+    spawnInterval: 0.50857145
+    spawnCountPerTick: 3
+    totalEnemyCount: 17
+    leftAmbushChance: 0.32857144
+    hpMultiplier: 2.02
+    entries:
+    - enemy: {fileID: 11400000, guid: 54b2cf616744736478e110ba048cc0a6, type: 2}
+      weight: 1.5
+    - enemy: {fileID: 11400000, guid: c427fb2babf88824db7fafef2743c38b, type: 2}
+      weight: 1.7
+    - enemy: {fileID: 11400000, guid: 7de6b072d9bcbce48a917bb4202b787d, type: 2}
+      weight: 2
+    - enemy: {fileID: 11400000, guid: 572d62e44363f4648ab117b14055c43b, type: 2}
+      weight: 1.8
+    - enemy: {fileID: 11400000, guid: 4d7241376c99f48429e2bd6937bf4a53, type: 2}
+      weight: 1.3
+    - enemy: {fileID: 11400000, guid: 4f0b16b6a1c07fe49946e141dfc248fa, type: 2}
+      weight: 0.7
+  - waveName: "\u94C1\u76FE\u63A8\u8FDB"
+    startTime: 84
+    endTime: 96
+    spawnInterval: 0.48000002
+    spawnCountPerTick: 3
+    totalEnemyCount: 19
+    leftAmbushChance: 0.35
+    hpMultiplier: 2.28
+    entries:
+    - enemy: {fileID: 11400000, guid: c427fb2babf88824db7fafef2743c38b, type: 2}
+      weight: 1.7
+    - enemy: {fileID: 11400000, guid: 7de6b072d9bcbce48a917bb4202b787d, type: 2}
+      weight: 2.3
+    - enemy: {fileID: 11400000, guid: 572d62e44363f4648ab117b14055c43b, type: 2}
+      weight: 2.3
+    - enemy: {fileID: 11400000, guid: 4d7241376c99f48429e2bd6937bf4a53, type: 2}
+      weight: 1.9
+    - enemy: {fileID: 11400000, guid: 4f0b16b6a1c07fe49946e141dfc248fa, type: 2}
+      weight: 1.3
+  - waveName: "\u56DB\u9762\u5408\u56F4"
+    startTime: 96
+    endTime: 108
+    spawnInterval: 0.45142856
+    spawnCountPerTick: 3
+    totalEnemyCount: 20
+    leftAmbushChance: 0.37142858
+    hpMultiplier: 2.56
+    entries:
+    - enemy: {fileID: 11400000, guid: c427fb2babf88824db7fafef2743c38b, type: 2}
+      weight: 1.7
+    - enemy: {fileID: 11400000, guid: 7de6b072d9bcbce48a917bb4202b787d, type: 2}
+      weight: 2.3
+    - enemy: {fileID: 11400000, guid: 572d62e44363f4648ab117b14055c43b, type: 2}
+      weight: 2.3
+    - enemy: {fileID: 11400000, guid: 4d7241376c99f48429e2bd6937bf4a53, type: 2}
+      weight: 1.9
+    - enemy: {fileID: 11400000, guid: 4f0b16b6a1c07fe49946e141dfc248fa, type: 2}
+      weight: 1.3
+  - waveName: "\u72C2\u66B4\u7CBE\u82F1"
+    startTime: 108
+    endTime: 120
+    spawnInterval: 0.42285714
+    spawnCountPerTick: 3
+    totalEnemyCount: 22
+    leftAmbushChance: 0.39285713
+    hpMultiplier: 2.88
+    entries:
+    - enemy: {fileID: 11400000, guid: c427fb2babf88824db7fafef2743c38b, type: 2}
+      weight: 1.7
+    - enemy: {fileID: 11400000, guid: 7de6b072d9bcbce48a917bb4202b787d, type: 2}
+      weight: 2.3
+    - enemy: {fileID: 11400000, guid: 572d62e44363f4648ab117b14055c43b, type: 2}
+      weight: 2.3
+    - enemy: {fileID: 11400000, guid: 4d7241376c99f48429e2bd6937bf4a53, type: 2}
+      weight: 1.9
+    - enemy: {fileID: 11400000, guid: 4f0b16b6a1c07fe49946e141dfc248fa, type: 2}
+      weight: 1.3
+  - waveName: "\u91CD\u7532\u6D2A\u6D41"
+    startTime: 120
+    endTime: 132
+    spawnInterval: 0.3942857
+    spawnCountPerTick: 3
+    totalEnemyCount: 24
+    leftAmbushChance: 0.41428572
+    hpMultiplier: 3.22
+    entries:
+    - enemy: {fileID: 11400000, guid: c427fb2babf88824db7fafef2743c38b, type: 2}
+      weight: 1.7
+    - enemy: {fileID: 11400000, guid: 7de6b072d9bcbce48a917bb4202b787d, type: 2}
+      weight: 2.3
+    - enemy: {fileID: 11400000, guid: 572d62e44363f4648ab117b14055c43b, type: 2}
+      weight: 2.3
+    - enemy: {fileID: 11400000, guid: 4d7241376c99f48429e2bd6937bf4a53, type: 2}
+      weight: 1.9
+    - enemy: {fileID: 11400000, guid: 4f0b16b6a1c07fe49946e141dfc248fa, type: 2}
+      weight: 1.3
+  - waveName: "\u5BC6\u96C6\u706B\u529B"
+    startTime: 132
+    endTime: 144
+    spawnInterval: 0.36571428
+    spawnCountPerTick: 4
+    totalEnemyCount: 25
+    leftAmbushChance: 0.43571427
+    hpMultiplier: 3.6
+    entries:
+    - enemy: {fileID: 11400000, guid: c427fb2babf88824db7fafef2743c38b, type: 2}
+      weight: 1.6
+    - enemy: {fileID: 11400000, guid: 7de6b072d9bcbce48a917bb4202b787d, type: 2}
+      weight: 2.5
+    - enemy: {fileID: 11400000, guid: 572d62e44363f4648ab117b14055c43b, type: 2}
+      weight: 2.8
+    - enemy: {fileID: 11400000, guid: 4d7241376c99f48429e2bd6937bf4a53, type: 2}
+      weight: 2.4
+    - enemy: {fileID: 11400000, guid: 4f0b16b6a1c07fe49946e141dfc248fa, type: 2}
+      weight: 2
+  - waveName: "\u9AD8\u538B\u56F4\u527F"
+    startTime: 144
+    endTime: 156
+    spawnInterval: 0.33714285
+    spawnCountPerTick: 4
+    totalEnemyCount: 27
+    leftAmbushChance: 0.45714286
+    hpMultiplier: 4.02
+    entries:
+    - enemy: {fileID: 11400000, guid: c427fb2babf88824db7fafef2743c38b, type: 2}
+      weight: 1.6
+    - enemy: {fileID: 11400000, guid: 7de6b072d9bcbce48a917bb4202b787d, type: 2}
+      weight: 2.5
+    - enemy: {fileID: 11400000, guid: 572d62e44363f4648ab117b14055c43b, type: 2}
+      weight: 2.8
+    - enemy: {fileID: 11400000, guid: 4d7241376c99f48429e2bd6937bf4a53, type: 2}
+      weight: 2.4
+    - enemy: {fileID: 11400000, guid: 4f0b16b6a1c07fe49946e141dfc248fa, type: 2}
+      weight: 2
+  - waveName: "\u7EC8\u5C40\u524D\u54E8"
+    startTime: 156
+    endTime: 168
+    spawnInterval: 0.30857143
+    spawnCountPerTick: 4
+    totalEnemyCount: 29
+    leftAmbushChance: 0.47857141
+    hpMultiplier: 4.48
+    entries:
+    - enemy: {fileID: 11400000, guid: c427fb2babf88824db7fafef2743c38b, type: 2}
+      weight: 1.6
+    - enemy: {fileID: 11400000, guid: 7de6b072d9bcbce48a917bb4202b787d, type: 2}
+      weight: 2.5
+    - enemy: {fileID: 11400000, guid: 572d62e44363f4648ab117b14055c43b, type: 2}
+      weight: 2.8
+    - enemy: {fileID: 11400000, guid: 4d7241376c99f48429e2bd6937bf4a53, type: 2}
+      weight: 2.4
+    - enemy: {fileID: 11400000, guid: 4f0b16b6a1c07fe49946e141dfc248fa, type: 2}
+      weight: 2
+  - waveName: "\u6781\u9650\u72C2\u6F6E"
+    startTime: 168
+    endTime: 180
+    spawnInterval: 0.28
+    spawnCountPerTick: 4
+    totalEnemyCount: 32
+    leftAmbushChance: 0.5
+    hpMultiplier: 5
+    entries:
+    - enemy: {fileID: 11400000, guid: c427fb2babf88824db7fafef2743c38b, type: 2}
+      weight: 1.6
+    - enemy: {fileID: 11400000, guid: 7de6b072d9bcbce48a917bb4202b787d, type: 2}
+      weight: 2.5
+    - enemy: {fileID: 11400000, guid: 572d62e44363f4648ab117b14055c43b, type: 2}
+      weight: 2.8
+    - enemy: {fileID: 11400000, guid: 4d7241376c99f48429e2bd6937bf4a53, type: 2}
+      weight: 2.4
+    - enemy: {fileID: 11400000, guid: 4f0b16b6a1c07fe49946e141dfc248fa, type: 2}
+      weight: 2
+  midEliteEnemy: {fileID: 11400000, guid: 4f0b16b6a1c07fe49946e141dfc248fa, type: 2}
+  bossEnemy: {fileID: 11400000, guid: 8ec8f551e930c5944ad4f38654768b2f, type: 2}
+  bossMinionEnemy: {fileID: 11400000, guid: e65898c4734fd244c96db9c907f10084, type: 2}

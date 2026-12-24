@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:yousandi.cn,2023:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2c258c1e4eafefd4e8078e95911b5ff3, type: 3}
+  m_Name: GameCatalog
+  m_EditorClassIdentifier: 
+  stages:
+  - {fileID: 11400000, guid: c8567a27a6290e644adfe9946a164086, type: 2}
+  - {fileID: 11400000, guid: 69d973931cccb6a47b373c8910a9a739, type: 2}
+  - {fileID: 11400000, guid: 672bdbc60f6719346b3665c56fc28b5e, type: 2}
+  - {fileID: 11400000, guid: 123967716a30d934c940f7367b3ae297, type: 2}
+  - {fileID: 11400000, guid: e0d5fcb4a99986143b1745ff914cb705, type: 2}
+  weapons:
+  - {fileID: 11400000, guid: 88a0de989066cdb4996e44b063225f4d, type: 2}
+  - {fileID: 11400000, guid: a039a05bb2b75ca4e8d40bc47e5044fc, type: 2}
+  - {fileID: 11400000, guid: 290cfc81f53d1e443994c96554414cee, type: 2}
+  - {fileID: 11400000, guid: 6ed982de5375c0245a01a5bbb274e154, type: 2}
+  enemies:
+  - {fileID: 11400000, guid: 54b2cf616744736478e110ba048cc0a6, type: 2}
+  - {fileID: 11400000, guid: c427fb2babf88824db7fafef2743c38b, type: 2}
+  - {fileID: 11400000, guid: 4d7241376c99f48429e2bd6937bf4a53, type: 2}
+  - {fileID: 11400000, guid: 7de6b072d9bcbce48a917bb4202b787d, type: 2}
+  - {fileID: 11400000, guid: 572d62e44363f4648ab117b14055c43b, type: 2}
+  - {fileID: 11400000, guid: 4f0b16b6a1c07fe49946e141dfc248fa, type: 2}
+  - {fileID: 11400000, guid: e65898c4734fd244c96db9c907f10084, type: 2}
+  - {fileID: 11400000, guid: 8ec8f551e930c5944ad4f38654768b2f, type: 2}
+  - {fileID: 11400000, guid: 40ba306be3b1cba419c1dadd5b7a7709, type: 2}
+  - {fileID: 11400000, guid: 6657cd0b1d0c58347ac3251aa0330bcb, type: 2}

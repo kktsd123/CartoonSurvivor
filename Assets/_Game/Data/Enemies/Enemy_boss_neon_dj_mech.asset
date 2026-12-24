@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:yousandi.cn,2023:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2f0782b33ce8b6c42ace656e17a18476, type: 3}
+  m_Name: Enemy_boss_neon_dj_mech
+  m_EditorClassIdentifier: 
+  id: boss_neon_dj_mech
+  displayName: "\u5DE8\u578BDJ\u97F3\u7BB1\u673A\u7532"
+  archetype: 3
+  bossPattern: 3
+  isFlying: 0
+  hoverHeight: 0
+  maxHp: 2050
+  moveSpeed: 1.85
+  contactDamage: 30
+  hitRadius: 1.45
+  knockbackResistance: 0.95
+  expValue: 220
+  goldValue: 100
+  attackRange: 10.5
+  attackCooldown: 2.4
+  projectileSpeed: 7.4
+  chargeTelegraphSeconds: 0.9
+  chargeSpeedMultiplier: 3.2
+  customSprite: {fileID: 21300000, guid: dd82aeafeb216a243ab1224de514ebb9, type: 3}
+  shape: 6
+  bodyColor: {r: 0.5, g: 0.18, b: 0.98, a: 1}
+  accentColor: {r: 0.18, g: 0.98, b: 1, a: 1}
+  visualScale: {x: 2.5, y: 2.6}
