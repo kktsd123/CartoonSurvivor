@@ -5,139 +5,83 @@ namespace CartoonSurvivor
 {
     public class UrbanParallaxBg : MonoBehaviour
     {
-        private SpriteRenderer _outerFillRenderer;
-        private SpriteRenderer _customBgRenderer;
-        private readonly List<SpriteRenderer> _curbRailRenderers = new List<SpriteRenderer>();
-
-        private Color _baseNeonColor = new Color(1f, 0.70f, 0.22f, 1f);
+        private SpriteRenderer _outerFill, _customBg;
+        private readonly List<SpriteRenderer> _curbRails = new List<SpriteRenderer>();
+        private Color _baseNeon = new Color(1f, 0.70f, 0.22f, 1f);
         private bool _built;
 
-        private void Awake()
-        {
-            EnsureBuilt();
-        }
+        private void Awake() => EnsureBuilt();
 
         public void ApplyTheme(StageConfig stage)
         {
             EnsureBuilt();
+            _baseNeon = stage != null ? stage.shopAccentColor : new Color(1.0f, 0.72f, 0.20f);
+            if (_outerFill != null) _outerFill.color = stage != null ? stage.skyTopColor : new Color(0.08f, 0.11f, 0.22f);
 
-            Color rim = stage != null ? stage.skyTopColor : new Color(0.08f, 0.11f, 0.22f);
-            Color neon = stage != null ? stage.shopAccentColor : new Color(1.0f, 0.72f, 0.20f);
-            _baseNeonColor = neon;
-
-            if (_outerFillRenderer != null)
+            int idx = stage != null ? Mathf.Clamp(stage.stageIndex, 1, SaveData.MaxStageCount) : 1;
+            Sprite bg = Resources.Load<Sprite>($"Art/bg_stage{idx}");
+            if (_customBg != null)
             {
-                _outerFillRenderer.color = rim;
+                _customBg.gameObject.SetActive(bg != null);
+                if (bg != null)
+                {
+                    _customBg.sprite = bg;
+                    _customBg.color = Color.white;
+                    Vector3 sz = bg.bounds.size;
+                    float sc = Mathf.Max((CameraFollow2D.BgHalfWidth * 2f) / Mathf.Max(0.1f, sz.x),
+                        (CameraFollow2D.BgHalfHeight * 2f) / Mathf.Max(0.1f, sz.y));
+                    _customBg.transform.localScale = new Vector3(sc, sc, 1f);
+                }
             }
-
-            int stageIndex = stage != null ? Mathf.Clamp(stage.stageIndex, 1, SaveData.MaxStageCount) : 1;
-            Sprite bgSprite = Resources.Load<Sprite>($"Art/bg_stage{stageIndex}");
-
-            if (bgSprite != null && _customBgRenderer != null)
-            {
-                _customBgRenderer.sprite = bgSprite;
-                _customBgRenderer.color = Color.white;
-                _customBgRenderer.gameObject.SetActive(true);
-
-                // Cover 28.8 x 16.2 world units (16:9) so tilted 3D perspective edge-peek never reveals void
-                Vector3 sprSize = bgSprite.bounds.size;
-                float coverW = CameraFollow2D.BgHalfWidth * 2f;
-                float coverH = CameraFollow2D.BgHalfHeight * 2f;
-                float coverScale = Mathf.Max(coverW / Mathf.Max(0.1f, sprSize.x), coverH / Mathf.Max(0.1f, sprSize.y));
-                _customBgRenderer.transform.localScale = new Vector3(coverScale, coverScale, 1f);
-            }
-            else if (_customBgRenderer != null)
-            {
-                _customBgRenderer.gameObject.SetActive(false);
-            }
-
-            Color subtleCurb = neon;
-            subtleCurb.a = 0.56f;
-            SetColorAll(_curbRailRenderers, subtleCurb);
+            SetCurbColor(new Color(_baseNeon.r, _baseNeon.g, _baseNeon.b, 0.56f));
         }
 
         public void UpdateParallax(float cameraX)
         {
             EnsureBuilt();
             float pulse = 0.84f + 0.16f * Mathf.Sin(Time.time * 2.4f);
-            Color curbCol = Color.Lerp(_baseNeonColor, Color.white, (pulse - 0.84f) * 1.2f);
-            curbCol.a = 0.46f + 0.14f * pulse;
-            SetColorAll(_curbRailRenderers, curbCol);
+            Color curb = Color.Lerp(_baseNeon, Color.white, (pulse - 0.84f) * 1.2f);
+            curb.a = 0.46f + 0.14f * pulse;
+            SetCurbColor(curb);
         }
 
         private void EnsureBuilt()
         {
             if (_built) return;
             _built = true;
-
             Sprite rect = ProceduralArt.GetRectSprite();
+            _outerFill = MakeSprite(transform, "OuterSafetyBackdrop", rect, Vector3.zero, new Vector3(64f, 44f, 1f), -101, new Color(0.08f, 0.11f, 0.22f, 1f));
+            _customBg = MakeSprite(transform, "CustomPlazaBackdrop", null, Vector3.zero, Vector3.one, -100, Color.white);
+            _customBg.gameObject.SetActive(false);
 
-            // Ultra-wide safety backdrop quad so no aspect ratio ever shows Unity's default blue clear color
-            _outerFillRenderer = CreateSpriteUnder(transform, "OuterSafetyBackdrop", rect, Vector3.zero, new Vector3(64f, 44f, 1f), -101);
-            _outerFillRenderer.color = new Color(0.08f, 0.11f, 0.22f, 1f);
-
-            // Full-color 16:9 urban plaza map on Z=0
-            var customGo = new GameObject("CustomPlazaBackdrop");
-            customGo.transform.SetParent(transform, false);
-            customGo.transform.localPosition = Vector3.zero;
-            _customBgRenderer = customGo.AddComponent<SpriteRenderer>();
-            _customBgRenderer.sortingOrder = -100;
-            _customBgRenderer.color = Color.white;
-            customGo.SetActive(false);
-
-            // Subtle glowing neon playable-curb boundary rail marking exact ArenaMin/Max bounds
-            var curbRoot = new GameObject("PlayableCurbBoundary");
-            curbRoot.transform.SetParent(transform, false);
-
-            const float curbThick = 0.14f;
-            const float pad = 0.42f;
-            float bxMin = GameManager.ArenaMinX - pad;
-            float bxMax = GameManager.ArenaMaxX + pad;
-            float byMin = GameManager.ArenaMinY - pad;
-            float byMax = GameManager.ArenaMaxY + pad;
-            float cx = (bxMin + bxMax) * 0.5f;
-            float cy = (byMin + byMax) * 0.5f;
-            float bw = bxMax - bxMin;
-            float bh = byMax - byMin;
-
-            var curbInk = new Color(0.06f, 0.07f, 0.11f, 0.85f);
-            CreateSolidUnder(curbRoot.transform, "CurbN_Ink", rect, new Vector3(cx, byMax, 0f), new Vector3(bw + 0.32f, 0.30f, 1f), -51, curbInk);
-            CreateSolidUnder(curbRoot.transform, "CurbS_Ink", rect, new Vector3(cx, byMin, 0f), new Vector3(bw + 0.32f, 0.30f, 1f), -51, curbInk);
-            CreateSolidUnder(curbRoot.transform, "CurbW_Ink", rect, new Vector3(bxMin, cy, 0f), new Vector3(0.30f, bh + 0.32f, 1f), -51, curbInk);
-            CreateSolidUnder(curbRoot.transform, "CurbE_Ink", rect, new Vector3(bxMax, cy, 0f), new Vector3(0.30f, bh + 0.32f, 1f), -51, curbInk);
-
-            _curbRailRenderers.Add(CreateSpriteUnder(curbRoot.transform, "NeonRailN", rect, new Vector3(cx, byMax, 0f), new Vector3(bw, curbThick, 1f), -50));
-            _curbRailRenderers.Add(CreateSpriteUnder(curbRoot.transform, "NeonRailS", rect, new Vector3(cx, byMin, 0f), new Vector3(bw, curbThick, 1f), -50));
-            _curbRailRenderers.Add(CreateSpriteUnder(curbRoot.transform, "NeonRailW", rect, new Vector3(bxMin, cy, 0f), new Vector3(curbThick, bh, 1f), -50));
-            _curbRailRenderers.Add(CreateSpriteUnder(curbRoot.transform, "NeonRailE", rect, new Vector3(bxMax, cy, 0f), new Vector3(curbThick, bh, 1f), -50));
-
+            var root = new GameObject("PlayableCurbBoundary").transform;
+            root.SetParent(transform, false);
+            const float t = 0.14f, pad = 0.42f;
+            float x0 = GameManager.ArenaMinX - pad, x1 = GameManager.ArenaMaxX + pad, y0 = GameManager.ArenaMinY - pad, y1 = GameManager.ArenaMaxY + pad;
+            float cx = (x0 + x1) * 0.5f, cy = (y0 + y1) * 0.5f, bw = x1 - x0, bh = y1 - y0;
+            var ink = new Color(0.06f, 0.07f, 0.11f, 0.85f);
+            AddCurb(root, "N", rect, new Vector3(cx, y1, 0f), new Vector3(bw + 0.32f, 0.30f, 1f), new Vector3(bw, t, 1f), ink);
+            AddCurb(root, "S", rect, new Vector3(cx, y0, 0f), new Vector3(bw + 0.32f, 0.30f, 1f), new Vector3(bw, t, 1f), ink);
+            AddCurb(root, "W", rect, new Vector3(x0, cy, 0f), new Vector3(0.30f, bh + 0.32f, 1f), new Vector3(t, bh, 1f), ink);
+            AddCurb(root, "E", rect, new Vector3(x1, cy, 0f), new Vector3(0.30f, bh + 0.32f, 1f), new Vector3(t, bh, 1f), ink);
             ApplyTheme(null);
         }
 
-        private static SpriteRenderer CreateSpriteUnder(Transform parent, string objName, Sprite sprite, Vector3 pos, Vector3 scale, int sortingOrder)
+        private void AddCurb(Transform root, string tag, Sprite rect, Vector3 pos, Vector3 inkS, Vector3 railS, Color ink)
         {
-            var go = new GameObject(objName);
-            go.transform.SetParent(parent, false);
-            go.transform.localPosition = pos;
-            go.transform.localScale = scale;
+            MakeSprite(root, "Curb" + tag + "_Ink", rect, pos, inkS, -51, ink);
+            _curbRails.Add(MakeSprite(root, "NeonRail" + tag, rect, pos, railS, -50, Color.white));
+        }
+
+        private static SpriteRenderer MakeSprite(Transform p, string name, Sprite sp, Vector3 pos, Vector3 sc, int order, Color col)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(p, false); go.transform.localPosition = pos; go.transform.localScale = sc;
             var sr = go.AddComponent<SpriteRenderer>();
-            sr.sprite = sprite;
-            sr.sortingOrder = sortingOrder;
+            sr.sprite = sp; sr.sortingOrder = order; sr.color = col;
             return sr;
         }
 
-        private static void CreateSolidUnder(Transform parent, string objName, Sprite sprite, Vector3 pos, Vector3 scale, int sortingOrder, Color col)
-        {
-            var sr = CreateSpriteUnder(parent, objName, sprite, pos, scale, sortingOrder);
-            sr.color = col;
-        }
-
-        private static void SetColorAll(List<SpriteRenderer> list, Color col)
-        {
-            for (int i = 0; i < list.Count; i++)
-            {
-                if (list[i] != null) list[i].color = col;
-            }
-        }
+        private void SetCurbColor(Color col) { for (int i = 0; i < _curbRails.Count; i++) if (_curbRails[i] != null) _curbRails[i].color = col; }
     }
 }

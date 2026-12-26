@@ -15,26 +15,18 @@ namespace CartoonSurvivor
     public class WaveConfig
     {
         public string waveName = "热身怪潮";
-        public float startTime = 0f;
-        public float endTime = 45f;
-        public float spawnInterval = 1.2f;
-        public int spawnCountPerTick = 2;
-        public int totalEnemyCount = 24;
+        public float startTime = 0f, endTime = 45f, spawnInterval = 1.2f, hpMultiplier = 1f;
+        public int spawnCountPerTick = 2, totalEnemyCount = 24;
         [Range(0f, 0.5f)] public float leftAmbushChance = 0f;
-        public float hpMultiplier = 1f;
         public List<WaveEntry> entries = new List<WaveEntry>();
     }
 
     [CreateAssetMenu(menuName = "CartoonSurvivor/Stage Config", fileName = "StageConfig")]
     public class StageConfig : ScriptableObject
     {
-        public int stageIndex = 1;
-        public string stageName = "深夜便利店夜市街";
-        public string subtitle = "暖黄路灯与失控街区";
-        public float durationSeconds = 150f; // 2.5 min wave + Boss
-        public float eliteSpawnTime = 75f;
-        public float supplyDropInterval = 38f;
-        public int clearGoldReward = 120;
+        public int stageIndex = 1, clearGoldReward = 120;
+        public string stageName = "深夜便利店夜市街", subtitle = "暖黄路灯与失控街区";
+        public float durationSeconds = 150f, eliteSpawnTime = 75f, supplyDropInterval = 38f;
 
         [Header("Urban Theme Palette")]
         public Color skyTopColor = new Color(0.11f, 0.14f, 0.28f);
@@ -44,8 +36,6 @@ namespace CartoonSurvivor
 
         [Header("Enemies & Boss")]
         public List<WaveConfig> waves = new List<WaveConfig>();
-        public EnemyConfig midEliteEnemy;
-        public EnemyConfig bossEnemy;
-        public EnemyConfig bossMinionEnemy;
+        public EnemyConfig midEliteEnemy, bossEnemy, bossMinionEnemy;
     }
 }

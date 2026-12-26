@@ -6,236 +6,133 @@ namespace CartoonSurvivor
     [Serializable]
     public class SaveData
     {
-        public const int TalentCount = 8;
-        public const int MaxStageCount = 5;
-        public const int PrimaryWeaponCount = 4;
-        public const int TacticalSkillCount = 4;
-        public const int TacticalSkillMaxLevel = 5;
+        public const int TalentCount = 8, MaxStageCount = 5, PrimaryWeaponCount = 4, TacticalSkillCount = 4, TacticalSkillMaxLevel = 5;
 
-        public int unlockedStage = 1;
-        public int gold;
+        public int unlockedStage = 1, gold, equippedWeapon = 0, equippedSkill = 0, version = 1;
         public int[] talentLevels = new int[TalentCount];
         public int[] ownedWeapons = new int[] { 0 };
-        public int equippedWeapon = 0;
         public int[] ownedSkills = new int[] { 0 };
-        public int equippedSkill = 0;
         public int[] skillLevels = new int[] { 1, 0, 0, 0 };
         public bool firstRunTrialDone = false;
-        public int version = 1;
+
+        private static readonly int[] TalentMaxLv = { 10, 10, 5, 5, 5, 5, 5, 5 };
+        private static readonly int[] TalentBaseCost = { 50, 50, 70, 70, 80, 80, 90, 100 };
+        private static readonly int[] TalentStepCost = { 45, 45, 60, 60, 70, 70, 80, 90 };
+        private static readonly string[] TalentNames = { "改装扳手", "加厚卫衣", "潮牌跑鞋", "加班补贴", "超级磁铁", "盲盒雷达", "闪避反击", "开局空投" };
+        private static readonly string[] TalentDescs =
+        {
+            "攻击+8%/级，主武器弹速与暴伤+4%/级",
+            "生命+15/级，局外技能效果+8%/级",
+            "移速+4%/级，滑板伤害+12%/级(满级+1)",
+            "金币+10%/级，汽水雷伤害+12%/范围+10%",
+            "吸附+35%/级，落雷伤害+12%/级(3级+1道)",
+            "空投油桶加速，局外技能冷却-6%/级",
+            "闪避留电雷反击，闪避冷却-6%/级",
+            "开局充能，3级送副武器，满级送盲盒"
+        };
+
+        private static readonly int[] WeaponPrices = { 0, 1800, 5500, 12000 };
+        private static readonly string[] WeaponNames = { "战术手枪", "突击步枪", "暴走机枪", "巴雷特重狙" };
+        private static readonly string[] WeaponDescs =
+        {
+            "入门手枪，射速较慢伤害偏低，10发弹匣1.05秒快换",
+            "均衡3连发突击步枪，30发弹匣1.45秒换弹，可引爆爆裂追击",
+            "单发偏低但极速狂暴扫射，80发弹鼓2.25秒换弹",
+            "极慢射速超高单发穿甲重狙，5发重弹2.40秒换弹+重顿帧"
+        };
+        private static readonly string[] WeaponArtPaths = { "Art/icon_weapon_pistol", "Art/icon_weapon_rifle", "Art/icon_weapon_minigun", "Art/icon_weapon_barrett" };
+        private static readonly string[] WeaponHeroPaths = { "Art/hero_pistol", "Art/hero_rifle", "Art/hero_minigun", "Art/hero_barrett" };
+        private static readonly string[] WeaponUltNames = { "绝命枪斗术", "火雨覆盖", "弹幕风暴", "天罚巨炮" };
+        private static readonly string[] WeaponUltDescs =
+        {
+            "3连360度高暴击穿甲枪斗弹幕，附带1秒无敌残影",
+            "呼叫8轮烈焰空袭轰炸，引爆油桶并触发爆裂追击",
+            "2秒无敌过载狂转，双螺旋巨弹清弹击退全场敌潮",
+            "蓄力发射全屏轨道穿甲巨炮，必暴处决对首领额外+40%伤"
+        };
+
+        private static readonly int[] SkillPrices = { 0, 1200, 2400, 3800 };
+        private static readonly float[] SkillBaseCds = { 30f, 28f, 35f, 35f };
+        private static readonly string[] SkillNames = { "急救医疗包", "电磁震撼弹", "狂暴肾上腺素", "防爆力场盾" };
+        private static readonly string[] SkillTags = { "续航保命 · 联动[加厚卫衣]", "清弹控场 · 联动[超级磁铁]", "破盾爆发 · 联动[改装扳手]", "反伤抗压 · 联动[闪避反击]" };
+        private static readonly string[] SkillArtPaths = { "Art/icon_skill_medkit", "Art/icon_skill_emp", "Art/icon_skill_adrenaline", "Art/icon_skill_shield" };
+        private static readonly int[][] SkillUpgradeCosts = { new[] { 300, 500, 750, 1100 }, new[] { 450, 700, 1000, 1400 }, new[] { 600, 900, 1300, 1800 }, new[] { 750, 1100, 1550, 2100 } };
 
         public void EnsureValid()
         {
             unlockedStage = Mathf.Clamp(unlockedStage, 1, MaxStageCount);
             if (gold < 0) gold = 0;
             if (version < 1) version = 1;
-
-            if (talentLevels == null || talentLevels.Length < TalentCount)
-            {
-                var resized = new int[TalentCount];
-                if (talentLevels != null)
-                {
-                    int copyLen = Mathf.Min(talentLevels.Length, TalentCount);
-                    Array.Copy(talentLevels, resized, copyLen);
-                }
-                talentLevels = resized;
-            }
-
-            if (ownedWeapons == null || ownedWeapons.Length == 0)
-            {
-                ownedWeapons = new int[] { 0 };
-            }
-            else if (!OwnsWeaponRaw(0))
-            {
-                var next = new int[ownedWeapons.Length + 1];
-                next[0] = 0;
-                Array.Copy(ownedWeapons, 0, next, 1, ownedWeapons.Length);
-                ownedWeapons = next;
-            }
-
-            equippedWeapon = Mathf.Clamp(equippedWeapon, 0, PrimaryWeaponCount - 1);
-            if (!OwnsWeaponRaw(equippedWeapon))
-            {
-                equippedWeapon = 0;
-            }
-
-            if (ownedSkills == null || ownedSkills.Length == 0)
-            {
-                ownedSkills = new int[] { 0 };
-            }
-            else if (!OwnsSkillRaw(0))
-            {
-                var next = new int[ownedSkills.Length + 1];
-                next[0] = 0;
-                Array.Copy(ownedSkills, 0, next, 1, ownedSkills.Length);
-                ownedSkills = next;
-            }
-
-            equippedSkill = Mathf.Clamp(equippedSkill, 0, TacticalSkillCount - 1);
-            if (!OwnsSkillRaw(equippedSkill))
-            {
-                equippedSkill = 0;
-            }
-
-            if (skillLevels == null || skillLevels.Length < TacticalSkillCount)
-            {
-                var resized = new int[TacticalSkillCount];
-                if (skillLevels != null)
-                {
-                    int copyLen = Mathf.Min(skillLevels.Length, TacticalSkillCount);
-                    Array.Copy(skillLevels, resized, copyLen);
-                }
-                skillLevels = resized;
-            }
+            EnsureSize(ref talentLevels, TalentCount);
+            EnsureOwned(ref ownedWeapons, ref equippedWeapon, PrimaryWeaponCount);
+            EnsureOwned(ref ownedSkills, ref equippedSkill, TacticalSkillCount);
+            EnsureSize(ref skillLevels, TacticalSkillCount);
             for (int i = 0; i < TacticalSkillCount; i++)
-            {
-                skillLevels[i] = OwnsSkillRaw(i)
-                    ? Mathf.Clamp(skillLevels[i] <= 0 ? 1 : skillLevels[i], 1, TacticalSkillMaxLevel)
-                    : 0;
-            }
+                skillLevels[i] = Contains(ownedSkills, i) ? Mathf.Clamp(skillLevels[i] <= 0 ? 1 : skillLevels[i], 1, TacticalSkillMaxLevel) : 0;
         }
 
-        private bool OwnsWeaponRaw(int weaponId)
+        private static void EnsureSize(ref int[] arr, int count)
         {
-            if (ownedWeapons == null) return weaponId == 0;
-            for (int i = 0; i < ownedWeapons.Length; i++)
-            {
-                if (ownedWeapons[i] == weaponId) return true;
-            }
+            if (arr != null && arr.Length >= count) return;
+            var resized = new int[count];
+            if (arr != null) Array.Copy(arr, resized, Mathf.Min(arr.Length, count));
+            arr = resized;
+        }
+
+        private static void EnsureOwned(ref int[] owned, ref int equipped, int maxCount)
+        {
+            if (owned == null || owned.Length == 0) owned = new[] { 0 };
+            else if (!Contains(owned, 0)) owned = AppendSorted(owned, 0);
+            equipped = Mathf.Clamp(equipped, 0, maxCount - 1);
+            if (!Contains(owned, equipped)) equipped = 0;
+        }
+
+        private static bool Contains(int[] arr, int val)
+        {
+            if (arr == null) return val == 0;
+            for (int i = 0; i < arr.Length; i++) if (arr[i] == val) return true;
             return false;
         }
 
-        private bool OwnsSkillRaw(int skillId)
+        private static int[] AppendSorted(int[] arr, int val)
         {
-            if (ownedSkills == null) return skillId == 0;
-            for (int i = 0; i < ownedSkills.Length; i++)
-            {
-                if (ownedSkills[i] == skillId) return true;
-            }
-            return false;
-        }
-
-        public bool OwnsWeapon(int weaponId)
-        {
-            EnsureValid();
-            return OwnsWeaponRaw(weaponId);
-        }
-
-        public void AddOwnedWeapon(int weaponId)
-        {
-            EnsureValid();
-            if (weaponId < 0 || weaponId >= PrimaryWeaponCount || OwnsWeaponRaw(weaponId)) return;
-            var next = new int[ownedWeapons.Length + 1];
-            Array.Copy(ownedWeapons, next, ownedWeapons.Length);
-            next[ownedWeapons.Length] = weaponId;
+            var next = new int[arr.Length + 1];
+            Array.Copy(arr, next, arr.Length);
+            next[arr.Length] = val;
             Array.Sort(next);
-            ownedWeapons = next;
+            return next;
         }
 
-        public bool OwnsSkill(int skillId)
+        public bool OwnsWeapon(int id) { EnsureValid(); return Contains(ownedWeapons, id); }
+        public void AddOwnedWeapon(int id) { EnsureValid(); if (ValidIdx(id, PrimaryWeaponCount) && !Contains(ownedWeapons, id)) ownedWeapons = AppendSorted(ownedWeapons, id); }
+        public bool OwnsSkill(int id) { EnsureValid(); return Contains(ownedSkills, id); }
+        public void AddOwnedSkill(int id)
         {
             EnsureValid();
-            return OwnsSkillRaw(skillId);
+            if (!ValidIdx(id, TacticalSkillCount)) return;
+            if (!Contains(ownedSkills, id)) ownedSkills = AppendSorted(ownedSkills, id);
+            skillLevels[id] = Mathf.Max(1, skillLevels[id]);
         }
 
-        public void AddOwnedSkill(int skillId)
+        public int GetTacticalSkillLevel(int id) { EnsureValid(); return ValidIdx(id, TacticalSkillCount) && Contains(ownedSkills, id) ? Mathf.Clamp(skillLevels[id], 1, TacticalSkillMaxLevel) : 0; }
+        public void SetTacticalSkillLevel(int id, int lv) { EnsureValid(); if (ValidIdx(id, TacticalSkillCount)) skillLevels[id] = Contains(ownedSkills, id) ? Mathf.Clamp(lv, 1, TacticalSkillMaxLevel) : 0; }
+
+        public int GetTacticalSkillUpgradeCost(int id)
         {
-            EnsureValid();
-            if (skillId < 0 || skillId >= TacticalSkillCount) return;
-            if (!OwnsSkillRaw(skillId))
-            {
-                var next = new int[ownedSkills.Length + 1];
-                Array.Copy(ownedSkills, next, ownedSkills.Length);
-                next[ownedSkills.Length] = skillId;
-                Array.Sort(next);
-                ownedSkills = next;
-            }
-            skillLevels[skillId] = Mathf.Max(1, skillLevels[skillId]);
+            int lv = GetTacticalSkillLevel(id);
+            return ValidIdx(id, SkillUpgradeCosts.Length) && lv >= 1 && lv < TacticalSkillMaxLevel ? SkillUpgradeCosts[id][lv - 1] : 0;
         }
 
-        public int GetTacticalSkillLevel(int skillId)
-        {
-            EnsureValid();
-            if (skillId < 0 || skillId >= TacticalSkillCount || !OwnsSkillRaw(skillId)) return 0;
-            return Mathf.Clamp(skillLevels[skillId], 1, TacticalSkillMaxLevel);
-        }
-
-        public void SetTacticalSkillLevel(int skillId, int level)
-        {
-            EnsureValid();
-            if (skillId < 0 || skillId >= TacticalSkillCount) return;
-            skillLevels[skillId] = OwnsSkillRaw(skillId)
-                ? Mathf.Clamp(level, 1, TacticalSkillMaxLevel)
-                : 0;
-        }
-
-        public int GetTacticalSkillUpgradeCost(int skillId)
-        {
-            int lv = GetTacticalSkillLevel(skillId);
-            if (lv < 1 || lv >= TacticalSkillMaxLevel) return 0;
-            int step = lv - 1;
-            switch (skillId)
-            {
-                case 0: return new[] { 300, 500, 750, 1100 }[step];
-                case 1: return new[] { 450, 700, 1000, 1400 }[step];
-                case 2: return new[] { 600, 900, 1300, 1800 }[step];
-                case 3: return new[] { 750, 1100, 1550, 2100 }[step];
-                default: return 0;
-            }
-        }
-
-        public int GetTalentLevel(TalentType t)
-        {
-            EnsureValid();
-            int idx = (int)t;
-            if (idx < 0 || idx >= talentLevels.Length) return 0;
-            return Mathf.Clamp(talentLevels[idx], 0, GetTalentMaxLevel(t));
-        }
-
-        public void SetTalentLevel(TalentType t, int level)
-        {
-            EnsureValid();
-            int idx = (int)t;
-            if (idx < 0 || idx >= talentLevels.Length) return;
-            talentLevels[idx] = Mathf.Clamp(level, 0, GetTalentMaxLevel(t));
-        }
-
-        public int GetTalentMaxLevel(TalentType t)
-        {
-            switch (t)
-            {
-                case TalentType.Attack: return 10;
-                case TalentType.MaxHp: return 10;
-                case TalentType.MoveSpeed: return 5;
-                case TalentType.GoldGain: return 5;
-                case TalentType.Magnet: return 5;
-                case TalentType.Radar: return 5;
-                case TalentType.DashMine: return 5;
-                case TalentType.Airdrop: return 5;
-                default: return 5;
-            }
-        }
+        public int GetTalentLevel(TalentType t) { EnsureValid(); return ValidIdx((int)t, talentLevels.Length) ? Mathf.Clamp(talentLevels[(int)t], 0, GetTalentMaxLevel(t)) : 0; }
+        public void SetTalentLevel(TalentType t, int lv) { EnsureValid(); if (ValidIdx((int)t, talentLevels.Length)) talentLevels[(int)t] = Mathf.Clamp(lv, 0, GetTalentMaxLevel(t)); }
+        public int GetTalentMaxLevel(TalentType t) => ValidIdx((int)t, TalentMaxLv.Length) ? TalentMaxLv[(int)t] : 5;
+        public int GetTalentUpgradeCost(TalentType t) => GetTalentUpgradeCostAtLevel(t, GetTalentLevel(t));
 
         public int GetTalentUpgradeCostAtLevel(TalentType t, int lv)
         {
             if (lv < 0 || lv >= GetTalentMaxLevel(t)) return 0;
-
-            switch (t)
-            {
-                case TalentType.Attack: return 50 + lv * 45;
-                case TalentType.MaxHp: return 50 + lv * 45;
-                case TalentType.MoveSpeed: return 70 + lv * 60;
-                case TalentType.GoldGain: return 70 + lv * 60;
-                case TalentType.Magnet: return 80 + lv * 70;
-                case TalentType.Radar: return 80 + lv * 70;
-                case TalentType.DashMine: return 90 + lv * 80;
-                case TalentType.Airdrop: return 100 + lv * 90;
-                default: return 80 + lv * 70;
-            }
-        }
-
-        public int GetTalentUpgradeCost(TalentType t)
-        {
-            return GetTalentUpgradeCostAtLevel(t, GetTalentLevel(t));
+            int idx = (int)t;
+            return ValidIdx(idx, TalentBaseCost.Length) ? TalentBaseCost[idx] + lv * TalentStepCost[idx] : 80 + lv * 70;
         }
 
         public int GetTotalTalentGoldSpent()
@@ -243,14 +140,8 @@ namespace CartoonSurvivor
             EnsureValid();
             int total = 0;
             for (int i = 0; i < TalentCount; i++)
-            {
-                TalentType t = (TalentType)i;
-                int lv = GetTalentLevel(t);
-                for (int k = 0; k < lv; k++)
-                {
-                    total += GetTalentUpgradeCostAtLevel(t, k);
-                }
-            }
+                for (int k = 0, lv = GetTalentLevel((TalentType)i); k < lv; k++)
+                    total += GetTalentUpgradeCostAtLevel((TalentType)i, k);
             return total;
         }
 
@@ -258,243 +149,47 @@ namespace CartoonSurvivor
         {
             EnsureValid();
             int refund = GetTotalTalentGoldSpent();
-            for (int i = 0; i < TalentCount; i++)
-            {
-                talentLevels[i] = 0;
-            }
+            for (int i = 0; i < TalentCount; i++) talentLevels[i] = 0;
             gold += refund;
             return refund;
         }
 
-        public string GetTalentName(TalentType t)
-        {
-            switch (t)
-            {
-                case TalentType.Attack: return "改装扳手";
-                case TalentType.MaxHp: return "加厚卫衣";
-                case TalentType.MoveSpeed: return "潮牌跑鞋";
-                case TalentType.GoldGain: return "加班补贴";
-                case TalentType.Magnet: return "超级磁铁";
-                case TalentType.Radar: return "盲盒雷达";
-                case TalentType.DashMine: return "闪避反击";
-                case TalentType.Airdrop: return "开局空投";
-                default: return "局外强化";
-            }
-        }
+        public string GetTalentName(TalentType t) => ValidIdx((int)t, TalentNames.Length) ? TalentNames[(int)t] : "局外强化";
+        public string GetTalentDesc(TalentType t) => ValidIdx((int)t, TalentDescs.Length) ? TalentDescs[(int)t] : string.Empty;
 
-        public string GetTalentDesc(TalentType t)
+        public static int GetPrimaryWeaponPrice(int id) => ValidIdx(id, WeaponPrices.Length) ? WeaponPrices[id] : 0;
+        public static string GetPrimaryWeaponName(int id) => ValidIdx(id, WeaponNames.Length) ? WeaponNames[id] : WeaponNames[0];
+        public static string GetPrimaryWeaponDesc(int id) => ValidIdx(id, WeaponDescs.Length) ? WeaponDescs[id] : string.Empty;
+        public static string GetPrimaryWeaponArtPath(int id) => ValidIdx(id, WeaponArtPaths.Length) ? WeaponArtPaths[id] : WeaponArtPaths[0];
+        public static string GetPrimaryWeaponHeroArtPath(int id) => ValidIdx(id, WeaponHeroPaths.Length) ? WeaponHeroPaths[id] : WeaponHeroPaths[0];
+        public static string GetPrimaryWeaponUltimateName(int id) => ValidIdx(id, WeaponUltNames.Length) ? WeaponUltNames[id] : WeaponUltNames[0];
+        public static string GetPrimaryWeaponUltimateDesc(int id) => ValidIdx(id, WeaponUltDescs.Length) ? WeaponUltDescs[id] : string.Empty;
+
+        public static int GetTacticalSkillPrice(int id) => ValidIdx(id, SkillPrices.Length) ? SkillPrices[id] : 0;
+        public static string GetTacticalSkillName(int id) => ValidIdx(id, SkillNames.Length) ? SkillNames[id] : SkillNames[0];
+        public static string GetTacticalSkillDesc(int id) => GetTacticalSkillDescAtLevel(id, 1);
+        public static string GetTacticalSkillSynergyTag(int id) => ValidIdx(id, SkillTags.Length) ? SkillTags[id] : "战术支援";
+        public static string GetTacticalSkillArtPath(int id) => ValidIdx(id, SkillArtPaths.Length) ? SkillArtPaths[id] : SkillArtPaths[0];
+        public static float GetTacticalSkillCooldown(int id) => GetTacticalSkillCooldownAtLevel(id, 1);
+        public static float GetTacticalSkillCooldownAtLevel(int id, int lv) =>
+            Mathf.Max(12f, (ValidIdx(id, SkillBaseCds.Length) ? SkillBaseCds[id] : 30f) - (Mathf.Clamp(lv, 1, TacticalSkillMaxLevel) - 1) * 2f);
+
+        public static string GetTacticalSkillDescAtLevel(int id, int lv)
         {
-            switch (t)
+            int s = Mathf.Clamp(lv, 1, TacticalSkillMaxLevel) - 1;
+            switch (id)
             {
-                case TalentType.Attack: return "攻击+8%/级，主武器弹速与暴伤+4%/级";
-                case TalentType.MaxHp: return "生命+15/级，局外技能效果+8%/级";
-                case TalentType.MoveSpeed: return "移速+4%/级，滑板伤害+12%/级(满级+1)";
-                case TalentType.GoldGain: return "金币+10%/级，汽水雷伤害+12%/范围+10%";
-                case TalentType.Magnet: return "吸附+35%/级，落雷伤害+12%/级(3级+1道)";
-                case TalentType.Radar: return "空投油桶加速，局外技能冷却-6%/级";
-                case TalentType.DashMine: return "闪避留电雷反击，闪避冷却-6%/级";
-                case TalentType.Airdrop: return "开局充能，3级送副武器，满级送盲盒";
+                case 0: return s >= 2 ? $"回复{35 + s * 8}%生命，附带2秒减伤护盾，受加厚卫衣强化" : $"回复{35 + s * 8}%生命(3级附2秒护盾)，受加厚卫衣强化";
+                case 1: return $"清弹震晕{5.2f + s * 0.5f:0.0}米敌群{2.2f + s * 0.5f:0.0}秒(伤害{100 + s * 28}%)，受磁铁强化";
+                case 2: return $"{7.0f + s * 1.2f:0.0}秒狂暴：攻速+{45 + s * 7}%、暴击+{20 + s * 4}%，受扳手强化";
+                case 3: return s >= 2 ? $"{4.5f + s * 0.8f:0.0}秒无敌力场(反伤{100 + s * 30}%)，结束引爆震荡波" : $"{4.5f + s * 0.8f:0.0}秒无敌力场(反伤{100 + s * 30}%，3级结束引爆)";
                 default: return string.Empty;
             }
         }
 
-        public static int GetPrimaryWeaponPrice(int weaponId)
-        {
-            switch (weaponId)
-            {
-                case 0: return 0;
-                case 1: return 1800;
-                case 2: return 5500;
-                case 3: return 12000;
-                default: return 0;
-            }
-        }
-
-        public static string GetPrimaryWeaponName(int weaponId)
-        {
-            switch (weaponId)
-            {
-                case 0: return "战术手枪";
-                case 1: return "突击步枪";
-                case 2: return "暴走机枪";
-                case 3: return "巴雷特重狙";
-                default: return "战术手枪";
-            }
-        }
-
-        public static string GetPrimaryWeaponDesc(int weaponId)
-        {
-            switch (weaponId)
-            {
-                case 0: return "入门手枪，射速较慢伤害偏低，10发弹匣1.05秒快换";
-                case 1: return "均衡3连发突击步枪，30发弹匣1.45秒换弹，可引爆爆裂追击";
-                case 2: return "单发偏低但极速狂暴扫射，80发弹鼓2.25秒换弹";
-                case 3: return "极慢射速超高单发穿甲重狙，5发重弹2.40秒换弹+重顿帧";
-                default: return string.Empty;
-            }
-        }
-
-        public static string GetPrimaryWeaponArtPath(int weaponId)
-        {
-            switch (weaponId)
-            {
-                case 0: return "Art/icon_weapon_pistol";
-                case 1: return "Art/icon_weapon_rifle";
-                case 2: return "Art/icon_weapon_minigun";
-                case 3: return "Art/icon_weapon_barrett";
-                default: return "Art/icon_weapon_pistol";
-            }
-        }
-
-        public static string GetPrimaryWeaponHeroArtPath(int weaponId)
-        {
-            switch (weaponId)
-            {
-                case 0: return "Art/hero_pistol";
-                case 1: return "Art/hero_rifle";
-                case 2: return "Art/hero_minigun";
-                case 3: return "Art/hero_barrett";
-                default: return "Art/hero_pistol";
-            }
-        }
-
-        public static string GetPrimaryWeaponUltimateName(int weaponId)
-        {
-            switch (weaponId)
-            {
-                case 0: return "绝命枪斗术";
-                case 1: return "火雨覆盖";
-                case 2: return "弹幕风暴";
-                case 3: return "天罚巨炮";
-                default: return "绝命枪斗术";
-            }
-        }
-
-        public static string GetPrimaryWeaponUltimateDesc(int weaponId)
-        {
-            switch (weaponId)
-            {
-                case 0: return "3连360度高暴击穿甲枪斗弹幕，附带1秒无敌残影";
-                case 1: return "呼叫8轮烈焰空袭轰炸，引爆油桶并触发爆裂追击";
-                case 2: return "2秒无敌过载狂转，双螺旋巨弹清弹击退全场敌潮";
-                case 3: return "蓄力发射全屏轨道穿甲巨炮，必暴处决对首领额外+40%伤";
-                default: return string.Empty;
-            }
-        }
-
-        public static int GetTacticalSkillPrice(int skillId)
-        {
-            switch (skillId)
-            {
-                case 0: return 0;
-                case 1: return 1200;
-                case 2: return 2400;
-                case 3: return 3800;
-                default: return 0;
-            }
-        }
-
-        public static string GetTacticalSkillName(int skillId)
-        {
-            switch (skillId)
-            {
-                case 0: return "急救医疗包";
-                case 1: return "电磁震撼弹";
-                case 2: return "狂暴肾上腺素";
-                case 3: return "防爆力场盾";
-                default: return "急救医疗包";
-            }
-        }
-
-        public static string GetTacticalSkillDesc(int skillId)
-        {
-            return GetTacticalSkillDescAtLevel(skillId, 1);
-        }
-
-        public static string GetTacticalSkillSynergyTag(int skillId)
-        {
-            switch (skillId)
-            {
-                case 0: return "续航保命 · 联动[加厚卫衣]";
-                case 1: return "清弹控场 · 联动[超级磁铁]";
-                case 2: return "破盾爆发 · 联动[改装扳手]";
-                case 3: return "反伤抗压 · 联动[闪避反击]";
-                default: return "战术支援";
-            }
-        }
-
-        public static string GetTacticalSkillDescAtLevel(int skillId, int lv)
-        {
-            int clamped = Mathf.Clamp(lv, 1, TacticalSkillMaxLevel);
-            switch (skillId)
-            {
-                case 0:
-                    int healPct = 35 + (clamped - 1) * 8;
-                    return clamped >= 3
-                        ? $"回复{healPct}%生命，附带2秒减伤护盾，受加厚卫衣强化"
-                        : $"回复{healPct}%生命(3级附2秒护盾)，受加厚卫衣强化";
-                case 1:
-                    float stun = 2.2f + (clamped - 1) * 0.5f;
-                    float rad = 5.2f + (clamped - 1) * 0.5f;
-                    int dmgPct = 100 + (clamped - 1) * 28;
-                    return $"清弹震晕{rad:0.0}米敌群{stun:0.0}秒(伤害{dmgPct}%)，受磁铁强化";
-                case 2:
-                    float aDur = 7.0f + (clamped - 1) * 1.2f;
-                    int rof = 45 + (clamped - 1) * 7;
-                    int crit = 20 + (clamped - 1) * 4;
-                    return $"{aDur:0.0}秒狂暴：攻速+{rof}%、暴击+{crit}%，受扳手强化";
-                case 3:
-                    float sDur = 4.5f + (clamped - 1) * 0.8f;
-                    int refPct = 100 + (clamped - 1) * 30;
-                    return clamped >= 3
-                        ? $"{sDur:0.0}秒无敌力场(反伤{refPct}%)，结束引爆震荡波"
-                        : $"{sDur:0.0}秒无敌力场(反伤{refPct}%，3级结束引爆)";
-                default:
-                    return string.Empty;
-            }
-        }
-
-        public static float GetTacticalSkillCooldown(int skillId)
-        {
-            return GetTacticalSkillCooldownAtLevel(skillId, 1);
-        }
-
-        public static float GetTacticalSkillCooldownAtLevel(int skillId, int lv)
-        {
-            int clamped = Mathf.Clamp(lv, 1, TacticalSkillMaxLevel);
-            float baseCd;
-            switch (skillId)
-            {
-                case 0: baseCd = 30f; break;
-                case 1: baseCd = 28f; break;
-                case 2: baseCd = 35f; break;
-                case 3: baseCd = 35f; break;
-                default: baseCd = 30f; break;
-            }
-            return Mathf.Max(12f, baseCd - (clamped - 1) * 2f);
-        }
-
-        public static string GetTacticalSkillArtPath(int skillId)
-        {
-            switch (skillId)
-            {
-                case 0: return "Art/icon_skill_medkit";
-                case 1: return "Art/icon_skill_emp";
-                case 2: return "Art/icon_skill_adrenaline";
-                case 3: return "Art/icon_skill_shield";
-                default: return "Art/icon_skill_medkit";
-            }
-        }
+        private static bool ValidIdx(int idx, int len) => idx >= 0 && idx < len;
     }
 
-    public interface IAdService
-    {
-        void ShowRewardedAd(string placement, Action<bool> onComplete);
-    }
-
-    public interface ISaveStorage
-    {
-        SaveData Load();
-        void Save(SaveData data);
-    }
+    public interface IAdService { void ShowRewardedAd(string placement, Action<bool> onComplete); }
+    public interface ISaveStorage { SaveData Load(); void Save(SaveData data); }
 }

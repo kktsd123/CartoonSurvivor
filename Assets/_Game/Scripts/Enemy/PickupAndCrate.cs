@@ -3,264 +3,146 @@ using UnityEngine;
 
 namespace CartoonSurvivor
 {
-    /// <summary>
-    /// Pooled glowing EXP + Gold orb for 360-degree top-down arena:
-    /// quick pop-bounce in place (0.45s), then swoops smoothly to player (or immediate magnet if close)
-    /// with ascending pitch SFX + sparkle burst. Supports 80-orb merge cap.
-    /// </summary>
+    internal static class PickupHelper
+    {
+        public static Vector3 ClampArena(Vector3 p, float px, float py) => new Vector3(
+            Mathf.Clamp(p.x, GameManager.ArenaMinX + px, GameManager.ArenaMaxX - px),
+            Mathf.Clamp(p.y, GameManager.ArenaMinY + py, GameManager.ArenaMaxY - py), 0f);
+
+        public static SpriteRenderer MakeChildSr(Transform parent, string name, Sprite spr, int order, Vector3 pos, Vector3 scale)
+        {
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = pos; go.transform.localScale = scale;
+            SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = spr; sr.sortingOrder = order;
+            return sr;
+        }
+
+        public static bool TickRun(out GameManager gm, out float dt, out bool release)
+        {
+            gm = GameManager.Instance; dt = 0f; release = false;
+            if (gm == null) return false;
+            if (gm.State == GameState.MainMenu || gm.State == GameState.Victory || gm.State == GameState.Defeat) { release = true; return false; }
+            if (gm.State != GameState.Playing && gm.State != GameState.BossWarning) return false;
+            dt = Time.deltaTime;
+            return dt > 0f;
+        }
+
+        public static void ReleasePooled<T>(string key, T item) where T : Component
+        {
+            if (PoolManager.Instance != null) PoolManager.Instance.Release(key, item); else Object.Destroy(item.gameObject);
+        }
+    }
+
     public class ExpOrb : MonoBehaviour
     {
         public const string PoolKey = "Enemy.ExpOrb";
+        private enum Phase { PopBounce, Idle, Magnet }
 
-        private enum Phase
-        {
-            PopBounce,
-            Idle,
-            Magnet
-        }
-
-        private const float BasePickupRadius = 2.1f;
-
-        private SpriteRenderer _sr;
-        private SpriteRenderer _haloSr;
+        private SpriteRenderer _sr, _haloSr;
         private LaneEnemySpawner _owner;
-        private int _exp;
-        private int _gold;
+        private int _exp, _gold;
         private Phase _phase;
         private Vector3 _originPos;
         private Vector2 _scatterOffset;
-        private float _phaseTimer;
-        private float _magnetSpeed;
-        private float _baseScale = 0.28f;
+        private float _phaseTimer, _magnetSpeed, _baseScale = 0.28f;
         private Color _orbColor;
         private bool _isReleased;
 
         public void Init(Vector3 spawnPos, int exp, int gold, LaneEnemySpawner owner)
         {
-            EnsureVisuals();
-
-            _isReleased = false;
-            _owner = owner;
-            _exp = Mathf.Max(0, exp);
-            _gold = Mathf.Max(0, gold);
-            _phase = Phase.PopBounce;
-            _phaseTimer = 0f;
-            _magnetSpeed = 10.5f;
-
-            _originPos = new Vector3(
-                Mathf.Clamp(spawnPos.x, GameManager.ArenaMinX + 0.4f, GameManager.ArenaMaxX - 0.4f),
-                Mathf.Clamp(spawnPos.y, GameManager.ArenaMinY + 0.4f, GameManager.ArenaMaxY - 0.4f),
-                0f);
-            float ang = Random.Range(0f, Mathf.PI * 2f);
-            float dist = Random.Range(0.25f, 0.72f);
+            _sr ??= GetComponent<SpriteRenderer>() ?? gameObject.AddComponent<SpriteRenderer>();
+            _haloSr ??= PickupHelper.MakeChildSr(transform, "Halo", ProceduralArt.GetGlowSprite(), 14, Vector3.zero, Vector3.one * 2.1f);
+            _isReleased = false; _owner = owner; _exp = Mathf.Max(0, exp); _gold = Mathf.Max(0, gold);
+            _phase = Phase.PopBounce; _phaseTimer = 0f; _magnetSpeed = 10.5f;
+            _originPos = PickupHelper.ClampArena(spawnPos, 0.4f, 0.4f);
+            float ang = Random.Range(0f, Mathf.PI * 2f), dist = Random.Range(0.25f, 0.72f);
             _scatterOffset = new Vector2(Mathf.Cos(ang) * dist, Mathf.Sin(ang) * dist);
             transform.position = _originPos;
-
             RefreshVisual();
         }
 
-        private void EnsureVisuals()
-        {
-            if (_sr == null)
-            {
-                _sr = GetComponent<SpriteRenderer>();
-                if (_sr == null)
-                {
-                    _sr = gameObject.AddComponent<SpriteRenderer>();
-                }
-            }
-
-            if (_haloSr == null)
-            {
-                GameObject haloGo = new GameObject("Halo");
-                haloGo.transform.SetParent(transform, false);
-                haloGo.transform.localPosition = Vector3.zero;
-                haloGo.transform.localScale = Vector3.one * 2.1f;
-                _haloSr = haloGo.AddComponent<SpriteRenderer>();
-                _haloSr.sprite = ProceduralArt.GetGlowSprite();
-                _haloSr.sortingOrder = 14;
-            }
-        }
-
-        public void MergeValue(int addExp, int addGold)
-        {
-            _exp += Mathf.Max(0, addExp);
-            _gold += Mathf.Max(0, addGold);
-            RefreshVisual();
-        }
+        public void MergeValue(int addExp, int addGold) { _exp += Mathf.Max(0, addExp); _gold += Mathf.Max(0, addGold); RefreshVisual(); }
 
         private void RefreshVisual()
         {
-            bool isRich = _exp >= 40 || _gold >= 10;
-            _baseScale = isRich ? 0.42f : 0.28f;
-            _orbColor = isRich
-                ? new Color(1f, 0.84f, 0.18f, 1f)
-                : new Color(0.22f, 0.94f, 1f, 1f);
-
+            bool rich = _exp >= 40 || _gold >= 10;
+            _baseScale = rich ? 0.42f : 0.28f;
+            _orbColor = rich ? new Color(1f, 0.84f, 0.18f, 1f) : new Color(0.22f, 0.94f, 1f, 1f);
             _sr.sprite = ProceduralArt.GetShape(PlaceholderShape.Diamond, _orbColor, Color.white);
-            _sr.color = Color.white;
-            _sr.sortingOrder = 15;
+            _sr.color = Color.white; _sr.sortingOrder = 15;
             transform.localScale = Vector3.one * _baseScale;
-
-            if (_haloSr != null)
-            {
-                _haloSr.color = new Color(_orbColor.r, _orbColor.g, _orbColor.b, 0.45f);
-            }
+            if (_haloSr != null) _haloSr.color = new Color(_orbColor.r, _orbColor.g, _orbColor.b, 0.45f);
         }
 
         private void Update()
         {
-            if (_isReleased)
-            {
-                return;
-            }
-
-            GameManager gm = GameManager.Instance;
-            if (gm == null)
-            {
-                return;
-            }
-
-            if (gm.State == GameState.MainMenu || gm.State == GameState.Victory || gm.State == GameState.Defeat)
-            {
-                ReleaseNow();
-                return;
-            }
-
-            if (gm.State != GameState.Playing && gm.State != GameState.BossWarning)
-            {
-                return;
-            }
-
-            float dt = Time.deltaTime;
-            if (dt <= 0f)
-            {
-                return;
-            }
-
+            if (_isReleased) return;
+            if (!PickupHelper.TickRun(out GameManager gm, out float dt, out bool rel)) { if (rel) ReleaseNow(); return; }
             SideScrollerPlayer player = gm.Player;
-            if (player == null)
+            if (player == null) { ReleaseNow(); return; }
+
+            float pickupR = 2.1f * (gm.Save != null ? (1f + gm.Save.GetTalentLevel(TalentType.Magnet) * 0.35f) : 1f);
+            float pickupR2 = pickupR * pickupR;
+            bool globalMag = gm.GlobalMagnetRemaining > 0f;
+
+            if (_phase == Phase.PopBounce)
             {
-                ReleaseNow();
-                return;
+                _phaseTimer += dt;
+                float t = Mathf.Clamp01(_phaseTimer / 0.40f);
+                Vector3 pos = PickupHelper.ClampArena(_originPos + new Vector3(_scatterOffset.x * t, _scatterOffset.y * t + Mathf.Sin(t * Mathf.PI) * 0.48f, 0f), 0.35f, 0.35f);
+                transform.position = pos;
+                if (_phaseTimer >= 0.16f && (globalMag || ((Vector2)player.transform.position - (Vector2)pos).sqrMagnitude <= pickupR2)) _phase = Phase.Magnet;
+                else if (_phaseTimer >= 0.40f) { _originPos = pos; _phase = Phase.Idle; }
             }
-
-            float magnetMult = gm.Save != null ? (1f + gm.Save.GetTalentLevel(TalentType.Magnet) * 0.35f) : 1f;
-            float pickupRadius = BasePickupRadius * magnetMult;
-            bool forceGlobalMagnet = gm.GlobalMagnetRemaining > 0f;
-
-            switch (_phase)
+            else if (_phase == Phase.Idle)
             {
-                case Phase.PopBounce:
-                    _phaseTimer += dt;
-                    float t = Mathf.Clamp01(_phaseTimer / 0.40f);
-                    float hopY = Mathf.Sin(t * Mathf.PI) * 0.48f;
-                    Vector3 pos = _originPos + new Vector3(_scatterOffset.x * t, _scatterOffset.y * t + hopY, 0f);
-                    pos.x = Mathf.Clamp(pos.x, GameManager.ArenaMinX + 0.35f, GameManager.ArenaMaxX - 0.35f);
-                    pos.y = Mathf.Clamp(pos.y, GameManager.ArenaMinY + 0.35f, GameManager.ArenaMaxY - 0.35f);
-                    transform.position = pos;
-
-                    float distToPlayerSqr = ((Vector2)player.transform.position - (Vector2)pos).sqrMagnitude;
-                    if (_phaseTimer >= 0.16f && (forceGlobalMagnet || distToPlayerSqr <= pickupRadius * pickupRadius))
-                    {
-                        _phase = Phase.Magnet;
-                    }
-                    else if (_phaseTimer >= 0.40f)
-                    {
-                        _originPos = pos;
-                        _phase = Phase.Idle;
-                    }
-                    break;
-
-                case Phase.Idle:
-                    _phaseTimer += dt;
-                    float bob = Mathf.Sin(_phaseTimer * 5.2f) * 0.06f;
-                    transform.position = _originPos + new Vector3(0f, bob, 0f);
-                    float idleDistSqr = ((Vector2)player.transform.position - (Vector2)_originPos).sqrMagnitude;
-                    if (forceGlobalMagnet || idleDistSqr <= pickupRadius * pickupRadius)
-                    {
-                        _phase = Phase.Magnet;
-                    }
-                    break;
-
-                case Phase.Magnet:
-                    Vector3 target = player.transform.position;
-                    Vector3 toPlayer = target - transform.position;
-                    float distSqr = toPlayer.sqrMagnitude;
-                    if (distSqr <= 0.58f * 0.58f)
-                    {
-                        if (_exp > 0)
-                        {
-                            gm.AddExp(_exp);
-                        }
-                        if (_gold > 0)
-                        {
-                            gm.AddGold(_gold);
-                        }
-
-                        SoundManager.Instance?.PlayExpPickup();
-                        VfxManager.Instance?.SpawnBurstSparks(target, _orbColor, 3, 3.8f, 0.20f);
-                        ReleaseNow();
-                        return;
-                    }
-
-                    _magnetSpeed = Mathf.Min(26f, _magnetSpeed + 26f * dt);
-                    transform.position += toPlayer.normalized * (_magnetSpeed * dt);
-                    float pulse = 1f + 0.14f * Mathf.Sin(Time.time * 16f);
-                    transform.localScale = Vector3.one * (_baseScale * pulse);
-                    break;
+                _phaseTimer += dt;
+                transform.position = _originPos + new Vector3(0f, Mathf.Sin(_phaseTimer * 5.2f) * 0.06f, 0f);
+                if (globalMag || ((Vector2)player.transform.position - (Vector2)_originPos).sqrMagnitude <= pickupR2) _phase = Phase.Magnet;
+            }
+            else
+            {
+                Vector3 target = player.transform.position, toP = target - transform.position;
+                if (toP.sqrMagnitude <= 0.58f * 0.58f)
+                {
+                    if (_exp > 0) gm.AddExp(_exp);
+                    if (_gold > 0) gm.AddGold(_gold);
+                    SoundManager.Instance?.PlayExpPickup();
+                    VfxManager.Instance?.SpawnBurstSparks(target, _orbColor, 3, 3.8f, 0.20f);
+                    ReleaseNow();
+                    return;
+                }
+                _magnetSpeed = Mathf.Min(26f, _magnetSpeed + 26f * dt);
+                transform.position += toP.normalized * (_magnetSpeed * dt);
+                transform.localScale = Vector3.one * (_baseScale * (1f + 0.14f * Mathf.Sin(Time.time * 16f)));
             }
         }
 
         public void ReleaseNow()
         {
-            if (_isReleased)
-            {
-                return;
-            }
+            if (_isReleased) return;
             _isReleased = true;
-
-            if (_owner != null)
-            {
-                _owner.UnregisterExpOrb(this);
-                _owner = null;
-            }
-
-            if (PoolManager.Instance != null)
-            {
-                PoolManager.Instance.Release(PoolKey, this);
-            }
-            else
-            {
-                Destroy(gameObject);
-            }
+            _owner?.UnregisterExpOrb(this); _owner = null;
+            PickupHelper.ReleasePooled(PoolKey, this);
         }
     }
 
-    /// <summary>
-    /// Pooled sky-dropped urban supply crate landing at a 2D plaza point with a pulsing neon beacon ring.
-    /// Breaks when hit by player projectiles or touched by player.
-    /// </summary>
     public class SupplyCrate : MonoBehaviour
     {
         public const string PoolKey = "Enemy.SupplyCrate";
         public static readonly List<SupplyCrate> ActiveCrates = new List<SupplyCrate>();
-
         private static bool _crateArtLoaded;
         private static Sprite _cachedCrateArt;
 
-        private SpriteRenderer _boxSr;
-        private SpriteRenderer _chuteSr;
-        private SpriteRenderer _beaconSr;
+        private SpriteRenderer _boxSr, _chuteSr, _beaconSr;
         private Transform _boxTransform;
         private LaneEnemySpawner _owner;
         private SupplyDropKind _kind;
         private Vector3 _targetPos;
-        private float _dropHeight;
-        private float _elapsed;
-        private float _boxBaseScale = 0.92f;
-        private bool _landed;
-        private bool _isReleased;
+        private float _dropHeight, _elapsed, _boxBaseScale = 0.92f;
+        private bool _landed, _isReleased;
         private Color _bodyColor;
 
         public float HitRadius => 0.68f;
@@ -268,37 +150,21 @@ namespace CartoonSurvivor
 
         public void Init(Vector3 targetPos, SupplyDropKind kind, LaneEnemySpawner owner)
         {
-            EnsureVisuals();
+            if (_boxTransform == null) { _boxSr = PickupHelper.MakeChildSr(transform, "CrateVisual", null, 26, Vector3.zero, Vector3.one); _boxTransform = _boxSr.transform; }
+            _chuteSr ??= PickupHelper.MakeChildSr(_boxTransform, "Parachute", ProceduralArt.GetCircleSprite(), 25, new Vector3(0f, 0.82f, 0f), new Vector3(1.15f, 0.55f, 1f));
+            _beaconSr ??= PickupHelper.MakeChildSr(transform, "BeaconRing", ProceduralArt.GetRingSprite(), 7, Vector3.zero, Vector3.one);
 
-            _isReleased = false;
-            IsBroken = false;
-            _owner = owner;
-            _kind = kind;
-            _elapsed = 0f;
-
-            _targetPos = new Vector3(
-                Mathf.Clamp(targetPos.x, GameManager.ArenaMinX + 1.4f, GameManager.ArenaMaxX - 1.4f),
-                Mathf.Clamp(targetPos.y, GameManager.ArenaMinY + 1.1f, GameManager.ArenaMaxY - 1.1f),
-                0f);
-            transform.position = _targetPos;
+            _isReleased = IsBroken = _landed = false; _owner = owner; _kind = kind; _elapsed = 0f;
+            _targetPos = PickupHelper.ClampArena(targetPos, 1.4f, 1.1f);
+            transform.SetPositionAndRotation(_targetPos, Quaternion.identity);
             transform.localScale = Vector3.one;
-            transform.rotation = Quaternion.identity;
-
-            // LuckyBlindBox from an elite drops quickly right onto the spot; airdrops parachute from above.
             _dropHeight = kind == SupplyDropKind.LuckyBlindBox ? 1.6f : 5.2f;
-            _landed = false;
 
-            GetCrateColors(kind, out _bodyColor, out Color accentColor);
-            if (!_crateArtLoaded)
-            {
-                _crateArtLoaded = true;
-                _cachedCrateArt = Resources.Load<Sprite>("Art/crate_blindbox");
-            }
-
+            (Color body, Color accent, _) = GetCrateTheme(kind); _bodyColor = body;
+            if (!_crateArtLoaded) { _crateArtLoaded = true; _cachedCrateArt = Resources.Load<Sprite>("Art/crate_blindbox"); }
             if (_cachedCrateArt != null)
             {
                 _boxSr.sprite = _cachedCrateArt;
-                _boxSr.color = Color.white;
                 float rawH = Mathf.Max(0.1f, _cachedCrateArt.bounds.size.y);
                 _boxBaseScale = 1.05f / rawH;
                 _chuteSr.transform.localPosition = new Vector3(0f, rawH * 0.65f, 0f);
@@ -306,240 +172,96 @@ namespace CartoonSurvivor
             }
             else
             {
-                _boxSr.sprite = ProceduralArt.GetShape(PlaceholderShape.Crate, _bodyColor, accentColor);
-                _boxSr.color = Color.white;
+                _boxSr.sprite = ProceduralArt.GetShape(PlaceholderShape.Crate, _bodyColor, accent);
                 _boxBaseScale = 0.92f;
                 _chuteSr.transform.localPosition = new Vector3(0f, 0.82f, 0f);
                 _chuteSr.transform.localScale = new Vector3(1.15f, 0.55f, 1f);
             }
-
-            _boxTransform.localPosition = new Vector3(0f, _dropHeight, 0f);
+            _boxSr.color = Color.white;
+            _boxTransform.SetLocalPositionAndRotation(new Vector3(0f, _dropHeight, 0f), Quaternion.identity);
             _boxTransform.localScale = Vector3.one * _boxBaseScale;
-            _boxTransform.localRotation = Quaternion.identity;
-
-            _chuteSr.gameObject.SetActive(true);
-            _chuteSr.color = accentColor;
-
+            _chuteSr.gameObject.SetActive(true); _chuteSr.color = accent;
             _beaconSr.color = new Color(_bodyColor.r, _bodyColor.g, _bodyColor.b, 0.85f);
             _beaconSr.transform.localScale = Vector3.one * 1.4f;
-
-            if (!ActiveCrates.Contains(this))
-            {
-                ActiveCrates.Add(this);
-            }
-        }
-
-        private void EnsureVisuals()
-        {
-            if (_boxTransform == null)
-            {
-                GameObject boxGo = new GameObject("CrateVisual");
-                boxGo.transform.SetParent(transform, false);
-                _boxTransform = boxGo.transform;
-                _boxSr = boxGo.AddComponent<SpriteRenderer>();
-                _boxSr.sortingOrder = 26;
-            }
-
-            if (_chuteSr == null)
-            {
-                GameObject chute = new GameObject("Parachute");
-                chute.transform.SetParent(_boxTransform, false);
-                chute.transform.localPosition = new Vector3(0f, 0.82f, 0f);
-                chute.transform.localScale = new Vector3(1.15f, 0.55f, 1f);
-                _chuteSr = chute.AddComponent<SpriteRenderer>();
-                _chuteSr.sprite = ProceduralArt.GetCircleSprite();
-                _chuteSr.sortingOrder = 25;
-            }
-
-            if (_beaconSr == null)
-            {
-                GameObject beacon = new GameObject("BeaconRing");
-                beacon.transform.SetParent(transform, false);
-                beacon.transform.localPosition = Vector3.zero;
-                _beaconSr = beacon.AddComponent<SpriteRenderer>();
-                _beaconSr.sprite = ProceduralArt.GetRingSprite();
-                _beaconSr.sortingOrder = 7;
-            }
+            if (!ActiveCrates.Contains(this)) ActiveCrates.Add(this);
         }
 
         private void Update()
         {
-            if (_isReleased || IsBroken)
-            {
-                return;
-            }
-
-            GameManager gm = GameManager.Instance;
-            if (gm == null)
-            {
-                return;
-            }
-
-            if (gm.State == GameState.MainMenu || gm.State == GameState.Victory || gm.State == GameState.Defeat)
-            {
-                ReleaseNow();
-                return;
-            }
-
-            if (gm.State != GameState.Playing && gm.State != GameState.BossWarning)
-            {
-                return;
-            }
-
-            float dt = Time.deltaTime;
-            if (dt <= 0f)
-            {
-                return;
-            }
+            if (_isReleased || IsBroken) return;
+            if (!PickupHelper.TickRun(out GameManager gm, out float dt, out bool rel)) { if (rel) ReleaseNow(); return; }
 
             _elapsed += dt;
-
-            // Pulsing beacon ring on the plaza floor.
-            float beaconPulse = 1.25f + 0.35f * Mathf.Sin(_elapsed * 7f);
-            _beaconSr.transform.localScale = new Vector3(beaconPulse, beaconPulse, 1f);
-            _beaconSr.color = new Color(_bodyColor.r, _bodyColor.g, _bodyColor.b, 0.45f + 0.35f * Mathf.Sin(_elapsed * 7f));
+            float s7 = Mathf.Sin(_elapsed * 7f), pulse = 1.25f + 0.35f * s7;
+            _beaconSr.transform.localScale = new Vector3(pulse, pulse, 1f);
+            _beaconSr.color = new Color(_bodyColor.r, _bodyColor.g, _bodyColor.b, 0.45f + 0.35f * s7);
 
             if (!_landed)
             {
                 _dropHeight = Mathf.Max(0f, _dropHeight - 3.6f * dt);
-                float swayX = Mathf.Sin(_elapsed * 4.5f) * 0.25f * Mathf.Clamp01(_dropHeight / 3f);
-                _boxTransform.localPosition = new Vector3(swayX, _dropHeight, 0f);
-                _boxTransform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(_elapsed * 4.5f) * 8f);
-
+                float sway = Mathf.Sin(_elapsed * 4.5f);
+                _boxTransform.SetLocalPositionAndRotation(new Vector3(sway * 0.25f * Mathf.Clamp01(_dropHeight / 3f), _dropHeight, 0f), Quaternion.Euler(0f, 0f, sway * 8f));
                 if (_dropHeight <= 0.01f)
                 {
                     _landed = true;
-                    _boxTransform.localPosition = Vector3.zero;
-                    _boxTransform.localRotation = Quaternion.identity;
+                    _boxTransform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
                     _chuteSr.gameObject.SetActive(false);
                     VfxManager.Instance?.SpawnShockwave(_targetPos, 1.4f, _bodyColor, 0.28f);
                 }
             }
-            else
-            {
-                float bounce = 1f + 0.07f * Mathf.Sin(_elapsed * 7f);
-                _boxTransform.localScale = new Vector3(_boxBaseScale * bounce, _boxBaseScale / bounce, 1f);
-            }
+            else { float b = 1f + 0.07f * s7; _boxTransform.localScale = new Vector3(_boxBaseScale * b, _boxBaseScale / b, 1f); }
 
-            // Player touching the crate opens it immediately once close to ground.
-            SideScrollerPlayer player = gm.Player;
-            if (player != null && _dropHeight <= 1.2f)
+            SideScrollerPlayer p = gm.Player;
+            if (p != null && _dropHeight <= 1.2f)
             {
-                Vector2 delta = (Vector2)player.transform.position - (Vector2)transform.position;
-                float touchDist = HitRadius + player.HitRadius + 0.2f;
-                if (delta.sqrMagnitude <= touchDist * touchDist)
-                {
-                    BreakCrate();
-                }
+                float td = HitRadius + p.HitRadius + 0.2f;
+                if (((Vector2)p.transform.position - (Vector2)transform.position).sqrMagnitude <= td * td) BreakCrate();
             }
         }
 
         public void BreakCrate()
         {
-            if (IsBroken || _isReleased)
-            {
-                return;
-            }
+            if (IsBroken || _isReleased) return;
             IsBroken = true;
-
             VfxManager.Instance?.SpawnInkSplashDecal(transform.position, new Color(_bodyColor.r, _bodyColor.g, _bodyColor.b, 0.42f), 1.30f, 2.0f);
             VfxManager.Instance?.SpawnShockwave(transform.position, 2.4f, _bodyColor, 0.34f);
             VfxManager.Instance?.SpawnBurstSparks(transform.position, _bodyColor, 14, 6.8f, 0.38f);
             SoundManager.Instance?.PlayExplosion();
-            DamagePopup.Spawn(transform.position + new Vector3(0f, 0.6f, 0f), GetCrateLabel(_kind), _bodyColor, true);
-
-            if (GameManager.Instance != null)
-            {
-                GameManager.Instance.TriggerSupplyDrop(_kind);
-            }
-
+            DamagePopup.Spawn(transform.position + new Vector3(0f, 0.6f, 0f), GetCrateTheme(_kind).label, _bodyColor, true);
+            GameManager.Instance?.TriggerSupplyDrop(_kind);
             ReleaseNow();
         }
 
         public void ReleaseNow()
         {
-            if (_isReleased)
-            {
-                return;
-            }
+            if (_isReleased) return;
             _isReleased = true;
             ActiveCrates.Remove(this);
-
-            if (_owner != null)
-            {
-                _owner.UnregisterSupplyCrate(this);
-                _owner = null;
-            }
-
-            if (PoolManager.Instance != null)
-            {
-                PoolManager.Instance.Release(PoolKey, this);
-            }
-            else
-            {
-                Destroy(gameObject);
-            }
+            _owner?.UnregisterSupplyCrate(this); _owner = null;
+            PickupHelper.ReleasePooled(PoolKey, this);
         }
 
-        private static void GetCrateColors(SupplyDropKind kind, out Color body, out Color accent)
+        private static (Color body, Color accent, string label) GetCrateTheme(SupplyDropKind kind) => kind switch
         {
-            switch (kind)
-            {
-                case SupplyDropKind.ScreenClearSpeaker:
-                    body = new Color(0.55f, 0.28f, 0.95f);
-                    accent = new Color(0.32f, 0.92f, 1f);
-                    break;
-                case SupplyDropKind.RapidFireDrink:
-                    body = new Color(1f, 0.48f, 0.14f);
-                    accent = new Color(1f, 0.92f, 0.32f);
-                    break;
-                case SupplyDropKind.PancakeHeal:
-                    body = new Color(0.26f, 0.82f, 0.42f);
-                    accent = new Color(1f, 0.96f, 0.72f);
-                    break;
-                case SupplyDropKind.MagnetPulse:
-                    body = new Color(0.18f, 0.88f, 1f);
-                    accent = new Color(1f, 0.28f, 0.42f);
-                    break;
-                case SupplyDropKind.LuckyBlindBox:
-                default:
-                    body = new Color(1f, 0.78f, 0.15f);
-                    accent = new Color(1f, 0.30f, 0.62f);
-                    break;
-            }
-        }
-
-        private static string GetCrateLabel(SupplyDropKind kind)
-        {
-            switch (kind)
-            {
-                case SupplyDropKind.ScreenClearSpeaker: return "清屏音响";
-                case SupplyDropKind.RapidFireDrink: return "双倍火力";
-                case SupplyDropKind.PancakeHeal: return "煎饼回血";
-                case SupplyDropKind.MagnetPulse: return "超级磁铁";
-                case SupplyDropKind.LuckyBlindBox: return "幸运盲盒";
-                default: return "补给空投";
-            }
-        }
+            SupplyDropKind.ScreenClearSpeaker => (new Color(0.55f, 0.28f, 0.95f), new Color(0.32f, 0.92f, 1f), "清屏音响"),
+            SupplyDropKind.RapidFireDrink => (new Color(1f, 0.48f, 0.14f), new Color(1f, 0.92f, 0.32f), "双倍火力"),
+            SupplyDropKind.PancakeHeal => (new Color(0.26f, 0.82f, 0.42f), new Color(1f, 0.96f, 0.72f), "煎饼回血"),
+            SupplyDropKind.MagnetPulse => (new Color(0.18f, 0.88f, 1f), new Color(1f, 0.28f, 0.42f), "超级磁铁"),
+            SupplyDropKind.LuckyBlindBox => (new Color(1f, 0.78f, 0.15f), new Color(1f, 0.30f, 0.62f), "幸运盲盒"),
+            _ => (new Color(1f, 0.78f, 0.15f), new Color(1f, 0.30f, 0.62f), "补给空投")
+        };
     }
 
-    /// <summary>
-    /// Interactive wasteland explodable red oil barrel: shoot to trigger massive chain-reaction blast!
-    /// </summary>
     public class OilBarrel : MonoBehaviour
     {
         public const string PoolKey = "Enemy.OilBarrel";
         public static readonly List<OilBarrel> ActiveBarrels = new List<OilBarrel>();
-
         private static bool _barrelArtLoaded;
         private static Sprite _cachedBarrelArt;
 
-        private SpriteRenderer _sr;
-        private SpriteRenderer _ringSr;
+        private SpriteRenderer _sr, _ringSr;
         private LaneEnemySpawner _owner;
-        private float _hp;
-        private float _elapsed;
-        private float _baseScale = 1f;
+        private float _hp, _elapsed, _baseScale = 1f;
         private bool _isReleased;
 
         public float HitRadius => 0.65f;
@@ -547,68 +269,21 @@ namespace CartoonSurvivor
 
         public void Init(Vector3 pos, LaneEnemySpawner owner)
         {
-            EnsureVisuals();
-            _owner = owner;
-            _isReleased = false;
-            IsDetonated = false;
-            _hp = 18f;
-            _elapsed = 0f;
-
-            transform.position = new Vector3(
-                Mathf.Clamp(pos.x, GameManager.ArenaMinX + 1.4f, GameManager.ArenaMaxX - 1.4f),
-                Mathf.Clamp(pos.y, GameManager.ArenaMinY + 1.1f, GameManager.ArenaMaxY - 1.1f),
-                0f);
+            _sr ??= PickupHelper.MakeChildSr(transform, "BarrelVisual", null, 24, Vector3.zero, Vector3.one);
+            _ringSr ??= PickupHelper.MakeChildSr(transform, "HazardRing", ProceduralArt.GetRingSprite(), 7, new Vector3(0f, -0.15f, 0f), Vector3.one);
+            _owner = owner; _isReleased = IsDetonated = false; _hp = 18f; _elapsed = 0f;
+            transform.position = PickupHelper.ClampArena(pos, 1.4f, 1.1f);
             transform.localScale = Vector3.one;
 
-            if (!_barrelArtLoaded)
-            {
-                _barrelArtLoaded = true;
-                _cachedBarrelArt = Resources.Load<Sprite>("Art/prop_oil_barrel");
-            }
+            if (!_barrelArtLoaded) { _barrelArtLoaded = true; _cachedBarrelArt = Resources.Load<Sprite>("Art/prop_oil_barrel"); }
+            if (_cachedBarrelArt != null) { _sr.sprite = _cachedBarrelArt; _baseScale = 1.15f / Mathf.Max(0.1f, _cachedBarrelArt.bounds.size.y); }
+            else { _sr.sprite = ProceduralArt.GetShape(PlaceholderShape.Crate, new Color(0.95f, 0.22f, 0.22f), new Color(1f, 0.85f, 0.16f)); _baseScale = 0.92f; }
 
-            if (_cachedBarrelArt != null)
-            {
-                _sr.sprite = _cachedBarrelArt;
-                _sr.color = Color.white;
-                float rawH = Mathf.Max(0.1f, _cachedBarrelArt.bounds.size.y);
-                _baseScale = 1.15f / rawH;
-            }
-            else
-            {
-                _sr.sprite = ProceduralArt.GetShape(PlaceholderShape.Crate, new Color(0.95f, 0.22f, 0.22f), new Color(1f, 0.85f, 0.16f));
-                _sr.color = Color.white;
-                _baseScale = 0.92f;
-            }
-
+            _sr.color = Color.white;
             _sr.transform.localScale = Vector3.one * _baseScale;
             _sr.transform.localRotation = Quaternion.Euler(CameraFollow2D.StandeeTiltX, 0f, 0f);
             _ringSr.color = new Color(1f, 0.32f, 0.18f, 0.72f);
-
-            if (!ActiveBarrels.Contains(this))
-            {
-                ActiveBarrels.Add(this);
-            }
-        }
-
-        private void EnsureVisuals()
-        {
-            if (_sr == null)
-            {
-                GameObject vis = new GameObject("BarrelVisual");
-                vis.transform.SetParent(transform, false);
-                _sr = vis.AddComponent<SpriteRenderer>();
-                _sr.sortingOrder = 24;
-            }
-
-            if (_ringSr == null)
-            {
-                GameObject ring = new GameObject("HazardRing");
-                ring.transform.SetParent(transform, false);
-                ring.transform.localPosition = new Vector3(0f, -0.15f, 0f);
-                _ringSr = ring.AddComponent<SpriteRenderer>();
-                _ringSr.sprite = ProceduralArt.GetRingSprite();
-                _ringSr.sortingOrder = 7;
-            }
+            if (!ActiveBarrels.Contains(this)) ActiveBarrels.Add(this);
         }
 
         public void TakeHit(float damage)
@@ -617,10 +292,7 @@ namespace CartoonSurvivor
             _hp -= Mathf.Max(10f, damage);
             _sr.transform.localScale = new Vector3(_baseScale * 1.25f, _baseScale * 0.80f, 1f);
             VfxManager.Instance?.SpawnBurstSparks(transform.position, new Color(1f, 0.65f, 0.16f), 4, 4.2f, 0.18f);
-            if (_hp <= 0f)
-            {
-                Detonate(false);
-            }
+            if (_hp <= 0f) Detonate(false);
         }
 
         public void Detonate(bool isChain)
@@ -630,17 +302,15 @@ namespace CartoonSurvivor
 
             Vector3 center = transform.position;
             GameManager gm = GameManager.Instance;
-            int radarLv = gm != null && gm.Save != null ? gm.Save.GetTalentLevel(TalentType.Radar) : 0;
-            float blastRadius = 4.2f + radarLv * 0.28f;
-            float stageScale = gm != null && gm.CurrentStage != null ? (1f + (gm.CurrentStage.stageIndex - 1) * 0.55f) : 1f;
-            float playerMult = gm != null && gm.Player != null && gm.Player.Stats != null ? gm.Player.Stats.DamageMult : 1f;
-            float blastDamage = (195f + radarLv * 30f) * stageScale * playerMult;
+            int radarLv = gm?.Save != null ? gm.Save.GetTalentLevel(TalentType.Radar) : 0;
+            float blastR = 4.2f + radarLv * 0.28f;
+            float stageScale = gm?.CurrentStage != null ? (1f + (gm.CurrentStage.stageIndex - 1) * 0.55f) : 1f;
+            float blastDmg = (195f + radarLv * 30f) * stageScale * (gm?.Player?.Stats != null ? gm.Player.Stats.DamageMult : 1f);
 
-            Color fireOrange = new Color(1f, 0.42f, 0.12f);
-            Color fireGold = new Color(1f, 0.86f, 0.22f);
+            Color fireOrange = new Color(1f, 0.42f, 0.12f), fireGold = new Color(1f, 0.86f, 0.22f);
             VfxManager.Instance?.SpawnInkSplashDecal(center, new Color(1f, 0.34f, 0.12f, 0.44f), 2.1f, 2.4f);
-            VfxManager.Instance?.SpawnShockwave(center, blastRadius, fireOrange, 0.40f);
-            VfxManager.Instance?.SpawnShockwave(center, blastRadius * 0.68f, fireGold, 0.28f);
+            VfxManager.Instance?.SpawnShockwave(center, blastR, fireOrange, 0.40f);
+            VfxManager.Instance?.SpawnShockwave(center, blastR * 0.68f, fireGold, 0.28f);
             VfxManager.Instance?.SpawnBurstSparks(center, fireOrange, 18, 8.6f, 0.42f);
             SoundManager.Instance?.PlayExplosion();
             DamagePopup.Spawn(center + new Vector3(0f, 0.85f, 0f), isChain ? "连环爆破!" : "油桶爆破!", fireGold, true);
@@ -649,7 +319,6 @@ namespace CartoonSurvivor
             {
                 gm.TriggerHitstop(0.032f, 0.18f, 0.24f);
                 gm.CameraRig?.PunchFov(-2.0f, 0.16f);
-
                 if (gm.Spawner != null)
                 {
                     IReadOnlyList<EnemyBase> enemies = gm.Spawner.ActiveEnemies;
@@ -657,51 +326,31 @@ namespace CartoonSurvivor
                     {
                         EnemyBase e = enemies[i];
                         if (e == null || e.IsDead) continue;
-                        Vector2 delta = (Vector2)e.transform.position - (Vector2)center;
-                        float r = blastRadius + e.HitRadius;
-                        if (delta.sqrMagnitude <= r * r)
-                        {
-                            Vector2 kb = delta.sqrMagnitude > 0.001f ? delta.normalized * 6.2f : Vector2.right * 6.2f;
-                            e.ApplyBurn(4.0f, blastDamage * 0.08f);
-                            e.TakeDamage2D(blastDamage, true, kb, 0f, 0.35f);
-                        }
+                        Vector2 d = (Vector2)e.transform.position - (Vector2)center;
+                        float r = blastR + e.HitRadius;
+                        if (d.sqrMagnitude <= r * r) { e.ApplyBurn(4.0f, blastDmg * 0.08f); e.TakeDamage2D(blastDmg, true, (d.sqrMagnitude > 0.001f ? d.normalized : Vector2.right) * 6.2f, 0f, 0.35f); }
                     }
                 }
             }
 
-            // Chain-detonate nearby oil barrels
+            float chainR2 = (blastR + 0.8f) * (blastR + 0.8f);
             for (int i = ActiveBarrels.Count - 1; i >= 0; i--)
             {
-                OilBarrel other = ActiveBarrels[i];
-                if (other == null || other == this || other.IsDetonated) continue;
-                float d2 = ((Vector2)other.transform.position - (Vector2)center).sqrMagnitude;
-                if (d2 <= (blastRadius + 0.8f) * (blastRadius + 0.8f))
-                {
-                    other.Detonate(true);
-                }
+                OilBarrel o = ActiveBarrels[i];
+                if (o != null && o != this && !o.IsDetonated && ((Vector2)o.transform.position - (Vector2)center).sqrMagnitude <= chainR2) o.Detonate(true);
             }
-
             ReleaseNow();
         }
 
         private void Update()
         {
             if (_isReleased || IsDetonated) return;
-            GameManager gm = GameManager.Instance;
-            if (gm == null) return;
-            if (gm.State == GameState.MainMenu || gm.State == GameState.Victory || gm.State == GameState.Defeat)
-            {
-                ReleaseNow();
-                return;
-            }
-            if (gm.State != GameState.Playing && gm.State != GameState.BossWarning) return;
-
-            float dt = Time.deltaTime;
+            if (!PickupHelper.TickRun(out _, out float dt, out bool rel)) { if (rel) ReleaseNow(); return; }
             _elapsed += dt;
             _sr.transform.localScale = Vector3.Lerp(_sr.transform.localScale, Vector3.one * _baseScale, Mathf.Clamp01(dt * 12f));
-            float pulse = 1.20f + 0.22f * Mathf.Sin(_elapsed * 6.5f);
+            float s = Mathf.Sin(_elapsed * 6.5f), pulse = 1.20f + 0.22f * s;
             _ringSr.transform.localScale = new Vector3(pulse, pulse * 0.65f, 1f);
-            _ringSr.color = new Color(1f, 0.30f, 0.16f, 0.42f + 0.32f * Mathf.Sin(_elapsed * 6.5f));
+            _ringSr.color = new Color(1f, 0.30f, 0.16f, 0.42f + 0.32f * s);
         }
 
         public void ReleaseNow()
@@ -709,19 +358,8 @@ namespace CartoonSurvivor
             if (_isReleased) return;
             _isReleased = true;
             ActiveBarrels.Remove(this);
-            if (_owner != null)
-            {
-                _owner.UnregisterOilBarrel(this);
-                _owner = null;
-            }
-            if (PoolManager.Instance != null)
-            {
-                PoolManager.Instance.Release(PoolKey, this);
-            }
-            else
-            {
-                Destroy(gameObject);
-            }
+            _owner?.UnregisterOilBarrel(this); _owner = null;
+            PickupHelper.ReleasePooled(PoolKey, this);
         }
     }
 }
