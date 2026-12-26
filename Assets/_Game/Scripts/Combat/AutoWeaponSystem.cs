@@ -535,6 +535,7 @@ namespace CartoonSurvivor
             VfxManager.Instance?.SpawnBurstSparks(muzzlePos, spec.ColorB, 10, 7.5f, 0.26f);
             SpawnPrimaryProjectiles(slot, PrimaryWeaponType.Barrett, spec, muzzlePos, dir);
             SoundManager.Instance?.PlayPrimaryShoot(PrimaryWeaponType.Barrett);
+            WeChatBridge.VibrateShort("heavy");
             gm.TriggerHitstop(0.036f, 0.14f, 0.20f);
             gm.CameraRig?.PunchFov(-2.0f, 0.16f);
             slot.CooldownTimer = ComputeEffectiveCooldown(slot);

@@ -224,10 +224,11 @@ namespace CartoonSurvivor
             if (title.GetComponent<Shadow>() is Shadow tSh) { tSh.effectColor = new Color(0f, 0f, 0f, 0.85f); tSh.effectDistance = new Vector2(5f, -5f); }
             MakePill("SubPill", safe, 0.035f, 0.79f, 0.38f, 0.845f, new Color(0.07f, 0.11f, 0.21f, 0.88f), AccentCyan, 2f, "360° 街头割草 · 武器组合大招", 20, AccentCyan, out _, false);
 
-            float cx0 = 0.61f, cx1 = 0.785f, gx0 = 0.798f, gx1 = 0.965f;
+            float cap = WeChatBridge.GetCapsuleRightInsetRatio();
+            float cx0 = 0.61f - cap, cx1 = 0.785f - cap, gx0 = 0.798f - cap, gx1 = 0.965f - cap;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD || !WEIXINMINIGAME
-            cx0 = 0.575f; cx1 = 0.745f; gx0 = 0.758f; gx1 = 0.916f;
-            MakeBtn("MenuGmBtn", safe, 0.928f, 0.880f, 0.985f, 0.952f, "GM", new Color(0.32f, 0.16f, 0.42f, 0.92f), AccentYellow, 20, ToggleGmPanel);
+            cx0 = 0.575f - cap; cx1 = 0.745f - cap; gx0 = 0.758f - cap; gx1 = 0.916f - cap;
+            MakeBtn("MenuGmBtn", safe, 0.928f - cap, 0.880f, 0.985f - cap, 0.952f, "GM", new Color(0.32f, 0.16f, 0.42f, 0.92f), AccentYellow, 20, ToggleGmPanel);
 #endif
             MakePill("CloudStatusPill", safe, cx0, 0.878f, cx1, 0.954f, new Color(0.08f, 0.11f, 0.20f, 0.88f), DarkInk, 2f, "本地模式", 21, new Color(0.80f, 0.88f, 0.96f, 1f), out _menuCloudStatusText, false);
             MakePill("GoldPill", safe, gx0, 0.87f, gx1, 0.96f, DarkPillBg, AccentYellow, 3f, "金币: 0", 30, AccentYellow, out _menuGoldText, true);
@@ -264,19 +265,26 @@ namespace CartoonSurvivor
             _showcaseSubText = MakeTxt("StageSub", sc, 0.05f, 0.205f, 0.95f, 0.325f, "暖黄路灯与失控街区", 21, SubTextCol, TextAnchor.MiddleCenter, true, false);
             MakePill("RewardPill", sc, 0.14f, 0.055f, 0.86f, 0.19f, DarkPillBg, AccentYellow, 2f, "通关奖励: +80 金币", 23, AccentYellow, out _showcaseRewardText, true);
 
-            _lobbyPlayBtn = MakeBtn("LobbyPlayBtn", safe, 0.58f, 0.06f, 0.965f, 0.24f, "开始出击!", AccentGreen, DarkInk, 40, () =>
+            _lobbyPlayBtn = MakeBtn("LobbyPlayBtn", safe, 0.58f, 0.066f, 0.965f, 0.244f, "开始出击!", AccentGreen, DarkInk, 40, () =>
             {
                 if (_gm == null || !_lobbyPlayUnlocked) return;
                 StageConfig st = GetSelectedStage();
                 _gm.StartStage(st != null && st.stageIndex > 0 ? st.stageIndex : _selectedStageIdx + 1);
             });
 
-            BtnRef talentBtn = MakeBtn("OpenTalentBtn", safe, 0.030f, 0.05f, 0.155f, 0.145f, "局外天赋", AccentOrange, DarkInk, 23, () => { _talentModal?.SetActive(true); RefreshMainMenu(); });
+            BtnRef talentBtn = MakeBtn("OpenTalentBtn", safe, 0.030f, 0.060f, 0.155f, 0.152f, "局外天赋", AccentOrange, DarkInk, 23, () => { _talentModal?.SetActive(true); RefreshMainMenu(); });
             _talentBadgeRoot = MakePill("UpgradeableBadge", talentBtn.Rt, 0.45f, 0.75f, 1.04f, 1.25f, AccentRed, AccentYellow, 2f, "可升级!", 16, AccentYellow, out _, true, 0, false, false).gameObject;
 
-            MakeBtn("OpenArmoryBtn", safe, 0.165f, 0.05f, 0.290f, 0.145f, "军械库", AccentYellow, DarkInk, 23, () => OpenArmoryModal(0));
-            MakeBtn("OpenSkillBtn", safe, 0.300f, 0.05f, 0.425f, 0.145f, "局外技能", AccentMagenta, Color.white, 23, () => OpenArmoryModal(1));
-            MakeBtn("LeaderboardBtn", safe, 0.435f, 0.05f, 0.555f, 0.145f, "排行榜", AccentCyan, DarkInk, 23, () => { _leaderboardModal?.SetActive(true); RefreshLeaderboard(); });
+            MakeBtn("OpenArmoryBtn", safe, 0.165f, 0.060f, 0.290f, 0.152f, "军械库", AccentYellow, DarkInk, 23, () => OpenArmoryModal(0));
+            MakeBtn("OpenSkillBtn", safe, 0.300f, 0.060f, 0.425f, 0.152f, "局外技能", AccentMagenta, Color.white, 23, () => OpenArmoryModal(1));
+            MakeBtn("LeaderboardBtn", safe, 0.435f, 0.060f, 0.555f, 0.152f, "排行榜", AccentCyan, DarkInk, 23, () => { _leaderboardModal?.SetActive(true); RefreshLeaderboard(); });
+
+            // WeChat Mini Game review compliance: 12+ age rating badge + 48-char Healthy Gaming Notice
+            MakeBtn("AgeRatingBtn", safe, 0.030f, 0.010f, 0.102f, 0.048f, "适龄 12+", AccentGreen, DarkInk, 15,
+                () => _gm?.ShowToast("适龄提示：本游戏适合年满12周岁及以上的用户使用，请合理安排游戏时间。"));
+            MakePill("HealthNoticeBar", safe, 0.108f, 0.010f, 0.965f, 0.046f, new Color(0.05f, 0.07f, 0.13f, 0.82f), DarkInk, 1f,
+                "健康游戏忠告：抵制不良游戏，拒绝盗版游戏。注意自我保护，谨防受骗上当。适度游戏益脑，沉迷游戏伤身。合理安排时间，享受健康生活。",
+                14, new Color(0.78f, 0.84f, 0.92f, 0.94f), out _, false, 11, false);
         }
 
         private void BuildTalentModal()
@@ -385,8 +393,10 @@ namespace CartoonSurvivor
             _comboBadgeRoot = combo.gameObject;
             _firstRunTrialBanner = MakePill("FirstRunTrialBanner", safe, 0.015f, 0.648f, 0.325f, 0.698f, new Color(0.86f, 0.34f, 0.08f, 0.94f), AccentYellow, 2f, "首局福利: 暴走机枪免费体验中", 18, AccentYellow, out _, true, 0, false, false).gameObject;
 
+            float cap = WeChatBridge.GetCapsuleRightInsetRatio();
+            float wMax = Mathf.Min(0.630f, 0.630f - cap * 0.65f);
             // Top-Center: Wave counter, Boss HP, RapidFire
-            RectTransform wBox = MakePanel("WaveCounterBox", safe, 0.335f, 0.885f, 0.630f, 0.985f, new Color(0.09f, 0.11f, 0.19f, 0.92f), AccentYellow, 3f);
+            RectTransform wBox = MakePanel("WaveCounterBox", safe, 0.332f, 0.885f, wMax, 0.985f, new Color(0.09f, 0.11f, 0.19f, 0.92f), AccentYellow, 3f);
             _stageWaveText = MakeTxt("StageWaveText", wBox, 0.03f, 0.28f, 0.97f, 0.94f, "第 1/15 波 · 剩余 8 敌", 25, Color.white, TextAnchor.MiddleCenter, true, true, false, 0f, 18);
             MakeBar("WaveProgressTrack", wBox, 0.05f, 0.08f, 0.95f, 0.25f, new Color(0.05f, 0.07f, 0.13f, 1f), AccentCyan, out _waveProgressFill, out _, 2f, 0);
             _waveProgressFill.fillAmount = 0.2f;
@@ -396,9 +406,9 @@ namespace CartoonSurvivor
             (_bossBarRoot = bossP.gameObject).SetActive(false);
             (_rapidFireBadge = MakePill("RapidFireBadge", safe, 0.40f, 0.73f, 0.60f, 0.79f, new Color(0.98f, 0.45f, 0.12f, 0.96f), AccentYellow, 2f, "双倍火力 10.0s", 23, Color.white, out _rapidFireText, true).gameObject).SetActive(false);
 
-            // Top-Right: Kills + Gold + Mute + Pause + optional GM
-            RectTransform tr = MakePanel("TopRightBox", safe, 0.64f, 0.885f, 0.985f, 0.985f, new Color(0.09f, 0.11f, 0.19f, 0.88f), DarkInk, 3f);
-            _killsGoldText = MakeTxt("KillsGoldText", tr, 0.04f, 0.08f, 0.55f, 0.92f, "击杀 0  |  金币 0", 25, AccentYellow, TextAnchor.MiddleLeft, true, true);
+            // Top-Right: Kills + Gold + Mute + Pause (auto-clears WeChat floating capsule menu) + optional GM
+            RectTransform tr = MakePanel("TopRightBox", safe, wMax + 0.010f, 0.885f, 0.985f - cap, 0.985f, new Color(0.09f, 0.11f, 0.19f, 0.88f), DarkInk, 3f);
+            _killsGoldText = MakeTxt("KillsGoldText", tr, 0.04f, 0.08f, 0.55f, 0.92f, "击杀 0  |  金币 0", 25, AccentYellow, TextAnchor.MiddleLeft, true, true, false, 0f, 17);
             _muteBtn = MakeBtn("MuteBtn", tr, 0.56f, 0.14f, 0.77f, 0.86f, "音效: 开", AccentGreen, DarkInk, 21, () =>
             {
                 if (SoundManager.Instance != null) { SoundManager.Instance.ToggleMute(); if (!SoundManager.Instance.IsMuted) SoundManager.Instance.PlayButtonClick(); }
@@ -520,8 +530,14 @@ namespace CartoonSurvivor
 
             _reviveBtn = MakeBtn("AdReviveBtn", b, 0.08f, 0.26f, 0.48f, 0.39f, "看广告复活 (满血+清屏)", AccentGreen, DarkInk, 26, () => _gm?.TryAdRevive());
             _doubleGoldBtn = MakeBtn("AdDoubleGoldBtn", b, 0.52f, 0.26f, 0.92f, 0.39f, "看广告双倍金币", AccentYellow, DarkInk, 26, () => _gm?.TryAdDoubleGold(RefreshResultPanel));
-            MakeBtn("RetryBtn", b, 0.08f, 0.08f, 0.48f, 0.21f, "重新挑战", AccentCyan, DarkInk, 28, () => _gm?.StartStage(_gm.CurrentStage != null ? _gm.CurrentStage.stageIndex : 1));
-            MakeBtn("MenuBtn", b, 0.52f, 0.08f, 0.92f, 0.21f, "返回主界面", new Color(0.32f, 0.38f, 0.52f, 1f), Color.white, 28, () => _gm?.ReturnToMainMenu());
+            MakeBtn("RetryBtn", b, 0.06f, 0.08f, 0.34f, 0.21f, "重新挑战", AccentCyan, DarkInk, 26, () => _gm?.StartStage(_gm.CurrentStage != null ? _gm.CurrentStage.stageIndex : 1));
+            MakeBtn("ShareBtn", b, 0.36f, 0.08f, 0.64f, 0.21f, "炫耀战绩", AccentMagenta, Color.white, 26, () =>
+            {
+                string st = _gm?.CurrentStage != null ? _gm.CurrentStage.stageName : "都市街区";
+                int w = _gm != null ? (_gm.State == GameState.Victory ? _gm.TotalWaves : _gm.CurrentWaveNumber) : 1;
+                WeChatBridge.ShareMessage($"我在《都市割草大作战》闯到【{st}】第{w}波，击败{_gm?.KillCount ?? 0}敌！敢来挑战吗？");
+            });
+            MakeBtn("MenuBtn", b, 0.66f, 0.08f, 0.94f, 0.21f, "返回主界面", new Color(0.32f, 0.38f, 0.52f, 1f), Color.white, 26, () => _gm?.ReturnToMainMenu());
             _resultPanel.SetActive(false);
         }
 

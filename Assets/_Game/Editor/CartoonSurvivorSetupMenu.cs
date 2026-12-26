@@ -80,6 +80,7 @@ namespace CartoonSurvivor.Editor
         [MenuItem("CartoonSurvivor/2. 应用微信小游戏横屏与裁剪设置", false, 20)]
         public static void ApplyWeChatMiniGameSettings()
         {
+            PlayerSettings.MiniGame.SetActiveSubplatform("WeChat", true);
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
             PlayerSettings.allowedAutorotateToPortrait = PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
             PlayerSettings.allowedAutorotateToLandscapeLeft = PlayerSettings.allowedAutorotateToLandscapeRight = true;
@@ -133,6 +134,98 @@ namespace CartoonSurvivor.Editor
                 if (Application.isBatchMode) EditorApplication.Exit(1);
                 else throw new InvalidOperationException(err);
             }
+        }
+
+        [MenuItem("CartoonSurvivor/4. 导出微信小游戏原生工程 (双分包Brotli)", false, 40)]
+        public static void BuildWeChatMiniGame()
+        {
+            var cat = AssetDatabase.LoadAssetAtPath<GameCatalog>(CatalogAssetPath);
+            if (!File.Exists(MainScenePath) || cat?.stages == null || cat.stages.Count < SaveData.MaxStageCount)
+                GenerateAssetsAndMainScene();
+            AddSceneToBuildSettings(MainScenePath);
+
+            if (AssetImporter.GetAtPath("Assets/_Game/Plugins/WeChatBridge.jslib") is PluginImporter pi)
+            {
+                pi.SetCompatibleWithPlatform(BuildTarget.WebGL, true);
+                pi.SetCompatibleWithPlatform(BuildTarget.WeixinMiniGame, true);
+                pi.SaveAndReimport();
+            }
+
+            ApplyWeChatMiniGameSettings();
+            PlayerSettings.SetScriptingDefineSymbolsForGroup(BuildTargetGroup.WeixinMiniGame, "WEIXINMINIGAME");
+            PlayerSettings.SetManagedStrippingLevel(BuildTargetGroup.WeixinMiniGame, ManagedStrippingLevel.High);
+            PlayerSettings.SetIl2CppCodeGeneration(NamedBuildTarget.WeixinMiniGame, Il2CppCodeGeneration.OptimizeSize);
+            PlayerSettings.SetIl2CppCompilerConfiguration(BuildTargetGroup.WeixinMiniGame, Il2CppCompilerConfiguration.Master);
+
+            Type utilType = Type.GetType("WeChatWASM.UnityUtil, wx-editor") ?? Type.GetType("WeChatWASM.UnityUtil, Assembly-CSharp-Editor");
+            Type coreType = null;
+            foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                utilType ??= asm.GetType("WeChatWASM.UnityUtil");
+                coreType ??= asm.GetType("WeChatWASM.WXConvertCore");
+            }
+            if (utilType == null || coreType == null)
+                FailBuild("[CartoonSurvivor] 未找到 com.qq.weixin.minigame (WeChatWASM)，请先通过 Package Manager 解析包依赖。");
+
+            object conf = utilType.GetMethod("GetEditorConf")?.Invoke(null, null);
+            if (conf == null) FailBuild("[CartoonSurvivor] 获取 MiniGameConfig 失败。");
+
+            string projectRoot = Directory.GetParent(Application.dataPath)?.FullName ?? Directory.GetCurrentDirectory();
+            string outRoot = Path.Combine(projectRoot, "Builds", "WeChatMiniGame");
+            Directory.CreateDirectory(outRoot);
+
+            object projConf = conf.GetType().GetField("ProjectConf")?.GetValue(conf);
+            object compOpts = conf.GetType().GetField("CompileOptions")?.GetValue(conf);
+            SetField(projConf, "projectName", "CartoonSurvivor");
+            string curAppId = GetField<string>(projConf, "Appid");
+            if (string.IsNullOrWhiteSpace(curAppId)) SetField(projConf, "Appid", "touristappid");
+            SetEnumField(projConf, "Orientation", 1); // 1 = Landscape
+            SetField(projConf, "assetLoadType", 1);   // 1 = WeChat subpackage (data-package), 0 external CDN required
+            SetField(projConf, "compressDataPackage", true);
+            SetField(projConf, "relativeDST", "Builds/WeChatMiniGame");
+            SetField(projConf, "DST", outRoot);
+            SetField(projConf, "MemorySize", 256);
+            SetField(projConf, "HideAfterCallMain", true);
+            Texture bgTex = AssetDatabase.LoadAssetAtPath<Texture>("Assets/_Game/Resources/Art/bg_stage1.jpg");
+            if (bgTex != null && bgTex.width <= 2048 && bgTex.height <= 2048)
+                SetField(projConf, "bgImageSrc", "Assets/_Game/Resources/Art/bg_stage1.jpg");
+
+            SetField(compOpts, "DevelopBuild", false);
+            SetField(compOpts, "Il2CppOptimizeSize", true);
+            SetField(compOpts, "showMonitorSuggestModal", false);
+            SetField(compOpts, "DeleteStreamingAssets", true);
+            if (conf is UnityEngine.Object uo) EditorUtility.SetDirty(uo);
+            AssetDatabase.SaveAssets();
+
+            object exportRet = coreType.GetMethod("DoExport")?.Invoke(null, new object[] { true });
+            int code = exportRet != null ? Convert.ToInt32(exportRet) : -1;
+            string miniDir = Path.Combine(outRoot, "minigame");
+            if (code != 0 || !File.Exists(Path.Combine(miniDir, "game.json")))
+                FailBuild($"[CartoonSurvivor] 微信小游戏导出失败: WXExportError={exportRet} ({code})");
+
+            Debug.Log($"[CartoonSurvivor] 微信小游戏原生工程导出成功! 目录: {miniDir} (可直接用微信开发者工具导入运行)");
+        }
+
+        private static T GetField<T>(object obj, string name) =>
+            obj?.GetType().GetField(name)?.GetValue(obj) is T v ? v : default;
+
+        private static void SetField(object obj, string name, object val)
+        {
+            var f = obj?.GetType().GetField(name);
+            if (f != null && (val == null || f.FieldType.IsAssignableFrom(val.GetType()))) f.SetValue(obj, val);
+        }
+
+        private static void SetEnumField(object obj, string name, int enumVal)
+        {
+            var f = obj?.GetType().GetField(name);
+            if (f != null && f.FieldType.IsEnum) f.SetValue(obj, Enum.ToObject(f.FieldType, enumVal));
+        }
+
+        private static void FailBuild(string err)
+        {
+            Debug.LogError(err);
+            if (Application.isBatchMode) EditorApplication.Exit(1);
+            throw new InvalidOperationException(err);
         }
 
         private static void PersistEnemy(EnemyConfig e, HashSet<EnemyConfig> persisted)

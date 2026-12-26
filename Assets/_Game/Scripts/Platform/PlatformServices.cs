@@ -8,7 +8,12 @@ namespace CartoonSurvivor
     {
         public void ShowRewardedAd(string placement, Action<bool> onComplete)
         {
-            // shortcut: WeChat rewarded video stub until WeChatWASM SDK is imported.
+            if (WeChatBridge.IsWeChat)
+            {
+                string unitId = GameManager.Instance?.Backend != null ? GameManager.Instance.Backend.GetAdUnitId(placement) : string.Empty;
+                WeChatBridge.ShowRewardedAd(unitId, onComplete);
+                return;
+            }
             Debug.Log($"[AdService] ShowRewardedAd placement={placement} -> rewarded=true");
             onComplete?.Invoke(true);
         }
@@ -26,10 +31,11 @@ namespace CartoonSurvivor
             SaveData data = null;
             try
             {
+                string json = WeChatBridge.IsWeChat ? WeChatBridge.StorageGet(WeChatStorageKey) : string.Empty;
 #if WEIXINMINIGAME
-                string json = PlayerPrefs.GetString(WeChatStorageKey, string.Empty);
+                if (string.IsNullOrEmpty(json)) json = PlayerPrefs.GetString(WeChatStorageKey, string.Empty);
 #else
-                string json = File.Exists(_filePath) ? File.ReadAllText(_filePath) : string.Empty;
+                if (string.IsNullOrEmpty(json) && File.Exists(_filePath)) json = File.ReadAllText(_filePath);
 #endif
                 if (!string.IsNullOrEmpty(json)) data = JsonUtility.FromJson<SaveData>(json);
             }
@@ -42,9 +48,10 @@ namespace CartoonSurvivor
         {
             if (data == null) return;
             data.EnsureValid();
-            string json = JsonUtility.ToJson(data, true);
+            string json = JsonUtility.ToJson(data, false);
             try
             {
+                if (WeChatBridge.IsWeChat) { WeChatBridge.StorageSet(WeChatStorageKey, json); return; }
 #if WEIXINMINIGAME
                 PlayerPrefs.SetString(WeChatStorageKey, json); PlayerPrefs.Save();
 #else

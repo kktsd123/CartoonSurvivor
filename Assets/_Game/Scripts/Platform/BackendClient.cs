@@ -84,6 +84,10 @@ namespace CartoonSurvivor
 
         private IEnumerator BootstrapRoutine(SaveData localSave, Action<SaveDataDto> onAuthoritativeSave, Action onRemoteConfigReady)
         {
+            WeChatBridge.InitShareMenu("都市割草大作战 · 15波街头狂潮，快来挑战我的最高波数！");
+            if (Resources.Load<TextAsset>("server_url") is TextAsset urlAsset && !string.IsNullOrWhiteSpace(urlAsset.text))
+                BaseUrl = urlAsset.text.Trim();
+
             yield return GetJson<RemoteConfigResponseDto>("/api/v1/config/remote", res =>
             {
                 if (res == null || res.code != 0 || res.data == null) return;
@@ -97,9 +101,18 @@ namespace CartoonSurvivor
                 onRemoteConfigReady?.Invoke();
             });
 
+            string wxCode = string.Empty;
+            if (WeChatBridge.IsWeChat)
+            {
+                bool wxDone = false;
+                float deadline = Time.realtimeSinceStartup + 4.2f;
+                WeChatBridge.Login(c => { wxCode = c; wxDone = true; });
+                while (!wxDone && Time.realtimeSinceStartup < deadline) yield return null;
+            }
+            string loginCode = !string.IsNullOrEmpty(wxCode) ? wxCode : GetOrCreateLoginCode();
             SaveDataDto serverSave = null;
             yield return PostJson<WxLoginRequestDto, WxLoginResponseDto>("/api/v1/auth/wx-login",
-                new WxLoginRequestDto { code = GetOrCreateLoginCode(), nickname = "街头潮鸡", avatarUrl = string.Empty }, res =>
+                new WxLoginRequestDto { code = loginCode, nickname = "街头潮鸡", avatarUrl = string.Empty }, res =>
                 {
                     if (res == null || res.code != 0 || res.data == null || string.IsNullOrEmpty(res.data.token)) return;
                     Token = res.data.token;

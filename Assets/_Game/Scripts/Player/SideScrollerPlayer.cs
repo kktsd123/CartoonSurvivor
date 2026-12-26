@@ -215,6 +215,7 @@ namespace CartoonSurvivor
             if (knockbackDir.sqrMagnitude > 0.001f) _knockbackVel = knockbackDir.normalized * 5.2f;
             _visualFx?.TriggerHitReact(knockbackDir, false);
             SoundManager.Instance?.PlayPlayerHit();
+            WeChatBridge.VibrateShort("medium");
             VfxManager.Instance?.SpawnBurstSparks(transform.position, new Color(1f, 0.28f, 0.32f), 8, 5.2f, 0.28f);
             DamagePopup.Spawn(transform.position + Vector3.up * 0.72f, $"-{Mathf.RoundToInt(rawDamage)}", new Color(1f, 0.28f, 0.28f));
             gm?.CameraRig?.Shake(0.20f, 0.16f);

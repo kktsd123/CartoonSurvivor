@@ -347,6 +347,7 @@ namespace CartoonSurvivor
             PrimaryWeaponType weapon = ActivePrimaryWeapon;
             string ultName = SaveData.GetPrimaryWeaponUltimateName((int)weapon);
             SoundManager.Instance?.PlayUltimate();
+            WeChatBridge.VibrateShort("heavy");
             if (_ultimateRoutine != null) StopCoroutine(_ultimateRoutine);
             _ultimateRoutine = weapon switch
             {
@@ -916,6 +917,7 @@ namespace CartoonSurvivor
             TacticalSkillCooldownDuration = TacticalSkillCooldownRemaining =
                 SaveData.GetTacticalSkillCooldownAtLevel((int)skill, lv) * Mathf.Max(0.65f, 1f - radLv * 0.06f);
             SoundManager.Instance?.PlayTacticalSkill(skill);
+            WeChatBridge.VibrateShort("light");
             return true;
         }
 
@@ -1005,6 +1007,7 @@ namespace CartoonSurvivor
             SubmitRunFinish(true);
             CancelCoroutines();
             SoundManager.Instance?.PlayVictory();
+            WeChatBridge.VibrateShort("heavy");
             if (Player != null) VfxManager.Instance?.SpawnLevelUpNova(Player.transform.position);
             Time.timeScale = 1f;
             SetState(GameState.Victory);
